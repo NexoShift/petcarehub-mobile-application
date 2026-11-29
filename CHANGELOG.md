@@ -3,6 +3,18 @@
 All versions of the PetCare Hub mobile app. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); semantic versioning.
 
+## [1.4.0] - 2026-11-29
+
+### Added
+- App icon featuring the PetCare Hub logo (including adaptive icons for Android, as well as versions for iOS and web) and a splash screen with the logo (supported on Android 12 and higher).
+- A dedicated "Edit Profile" screen: users can update their photo and personal information here, returning to the "My Profile" screen upon saving.
+
+### Changed
+- The "My Profile" screen now displays information in an organized, read-only format—including photo, name, email, role, and registered pets—with data grouped into cards (personal information; and for veterinarians, professional details and veterinary clinic information).
+
+### Fixed
+- The quick-action cards on the home screen (for both pet owners and veterinarians) are now uniform in size, regardless of the length of their respective subtitles.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added

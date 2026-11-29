@@ -3,7 +3,7 @@
     "short_name": "PetCare Hub",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5F7FA",
+    "background_color": "#FFFFFF",
     "theme_color": "#032B59",
     "description": "Historial clínico de tus mascotas y asistencia veterinaria con IA.",
     "orientation": "portrait-primary",

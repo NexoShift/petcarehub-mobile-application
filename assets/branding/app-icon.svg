@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="shield" d="M512 120 L820 228 V492 C820 690 690 820 512 904 C334 820 204 690 204 492 V228 Z"/>
+    <path id="inner" d="M512 196 L756 282 V496 C756 652 656 752 512 822 C368 752 268 652 268 496 V282 Z"/>
+    <clipPath id="left"><rect x="0" y="0" width="512" height="1024"/></clipPath>
+    <clipPath id="right"><rect x="512" y="0" width="512" height="1024"/></clipPath>
+  </defs>
+  <use href="#shield" fill="#032B59" clip-path="url(#left)"/>
+  <use href="#shield" fill="#0BC3BD" clip-path="url(#right)"/>
+  <use href="#inner" fill="#FFFFFF"/>
+  <!-- toes -->
+  <ellipse cx="402" cy="400" rx="44" ry="56" fill="#032B59" transform="rotate(-18 402 400)"/>
+  <ellipse cx="474" cy="342" rx="46" ry="60" fill="#032B59" transform="rotate(-6 474 342)"/>
+  <ellipse cx="550" cy="342" rx="46" ry="60" fill="#032B59" transform="rotate(6 550 342)"/>
+  <ellipse cx="622" cy="400" rx="44" ry="56" fill="#032B59" transform="rotate(18 622 400)"/>
+  <!-- main pad -->
+  <path d="M512 452 C580 452 650 520 650 580 C650 630 610 650 572 640 C548 634 530 628 512 628 C494 628 476 634 452 640 C414 650 374 630 374 580 C374 520 444 452 512 452 Z" fill="#032B59"/>
+  <!-- cross -->
+  <rect x="494" y="500" width="36" height="104" rx="8" fill="#0BC3BD"/>
+  <rect x="460" y="534" width="104" height="36" rx="8" fill="#0BC3BD"/>
+  <!-- caring hands -->
+  <path d="M318 600 C360 690 430 728 512 728 C560 728 600 716 636 694" fill="none" stroke="#032B59" stroke-width="34" stroke-linecap="round"/>
+  <path d="M706 600 C670 690 600 740 512 744" fill="none" stroke="#0BC3BD" stroke-width="34" stroke-linecap="round"/>
+</svg>

@@ -102,6 +102,7 @@ void main() {
     expect(find.text('Perfil'), findsNothing);
     await tapOn(tester, find.byKey(const Key('profile.open')));
     expect(find.text('Mi perfil'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
     expect(find.text('Cerrar sesión'), findsOneWidget);
   });
 

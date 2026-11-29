@@ -247,15 +247,6 @@ class _QuickActions extends StatelessWidget {
         onTap: shell == null ? null : () => shell.goBranch(HomeShell.visionBranch),
       ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final a in actions) SizedBox(width: width, child: a)],
-        );
-      },
-    );
+    return QuickActionsGrid(actions: actions);
   }
 }

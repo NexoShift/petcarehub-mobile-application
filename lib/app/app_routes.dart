@@ -29,6 +29,7 @@ class AppRoutes {
 
   /// Se abre desde el avatar de arriba a la derecha (ya no es una pestaña).
   static const profile = '/profile';
+  static const editProfile = '/profile/edit';
 
   // Pantallas completas (sin barra inferior).
   static const newPet = '/pets/new';

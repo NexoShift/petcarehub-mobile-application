@@ -25,6 +25,7 @@ import '../medical_history/presentation/views/medical_history_view.dart';
 import '../profiles/application/profiles_store.dart';
 import '../profiles/presentation/views/complete_clinic_profile_view.dart';
 import '../profiles/presentation/views/complete_pet_owner_profile_view.dart';
+import '../profiles/presentation/views/edit_profile_view.dart';
 import '../profiles/presentation/views/my_profile_view.dart';
 import '../profiles/presentation/views/pets/pet_detail_view.dart';
 import '../profiles/presentation/views/pets/pet_form_view.dart';
@@ -276,7 +277,17 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
         path: AppRoutes.plans,
         builder: (_, _) => const PlansView(),
       ),
-      GoRoute(path: AppRoutes.profile, builder: (_, _) => const MyProfileView()),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (_, _) => const MyProfileView(),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            redirect: (context, _) => profiles.petOwner == null ? AppRoutes.profile : null,
+            builder: (_, _) => EditProfileView(owner: profiles.petOwner!),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/clinical-exams/:examId',
         builder: (_, state) =>
