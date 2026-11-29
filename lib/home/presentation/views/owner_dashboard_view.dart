@@ -113,7 +113,9 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     if (store.status != LoadStatus.loaded) {
       return [const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))];
     }
-    if (store.pets.isEmpty) {
+    // Las archivadas no se muestran en el inicio (siguen en "Mis mascotas").
+    final pets = store.activePets;
+    if (pets.isEmpty) {
       return [
         AppCard(
           child: EmptyState(
@@ -130,7 +132,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     return [
       SectionHeader(
         title: 'Mis mascotas',
-        actionLabel: '${store.pets.length} registrada${store.pets.length == 1 ? '' : 's'}',
+        actionLabel: '${pets.length} registrada${pets.length == 1 ? '' : 's'}',
         onAction: () => StatefulNavigationShell.of(context).goBranch(1),
       ),
       const SizedBox(height: 8),
@@ -138,11 +140,11 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
         height: 150,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          itemCount: store.pets.length + 1,
+          itemCount: pets.length + 1,
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (_, i) {
-            if (i == store.pets.length) return _AddPetCard(onTap: () => context.push(AppRoutes.newPet));
-            final pet = store.pets[i];
+            if (i == pets.length) return _AddPetCard(onTap: () => context.push(AppRoutes.newPet));
+            final pet = pets[i];
             return _PetCard(pet: pet, selected: pet.id == selectedId, onTap: () => _select(pet));
           },
         ),

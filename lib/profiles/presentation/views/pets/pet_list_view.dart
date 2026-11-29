@@ -32,7 +32,8 @@ class _PetListViewState extends State<PetListView> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<PetsStore>();
-    final pets = store.pets;
+    final pets = store.activePets;
+    final archived = store.archivedPets;
 
     Widget body;
     if (store.status == LoadStatus.error) {
@@ -45,7 +46,7 @@ class _PetListViewState extends State<PetListView> {
       );
     } else if (store.status != LoadStatus.loaded) {
       body = const Center(child: CircularProgressIndicator());
-    } else if (pets.isEmpty) {
+    } else if (pets.isEmpty && archived.isEmpty) {
       body = EmptyState(
         icon: Icons.pets,
         title: 'Aún no registras mascotas',
@@ -56,14 +57,31 @@ class _PetListViewState extends State<PetListView> {
     } else {
       body = RefreshIndicator(
         onRefresh: () => _load(force: true),
-        child: ListView.separated(
+        child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          itemCount: pets.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (_, i) => PetListTile(
-            pet: pets[i],
-            onTap: () => context.push(AppRoutes.pet(pets[i].id)),
-          ),
+          children: [
+            for (final pet in pets) ...[
+              PetListTile(pet: pet, onTap: () => context.push(AppRoutes.pet(pet.id))),
+              const SizedBox(height: 12),
+            ],
+            if (archived.isNotEmpty)
+              // Archivadas: se conservan con su historia, pero no cuentan para el plan.
+              ExpansionTile(
+                key: const Key('pets.archived'),
+                tilePadding: EdgeInsets.zero,
+                title: Text('Archivadas (${archived.length})'),
+                subtitle: const Text('No cuentan para tu plan. Puedes restaurarlas.'),
+                children: [
+                  for (final pet in archived) ...[
+                    Opacity(
+                      opacity: 0.7,
+                      child: PetListTile(pet: pet, onTap: () => context.push(AppRoutes.pet(pet.id))),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+          ],
         ),
       );
     }
@@ -74,7 +92,7 @@ class _PetListViewState extends State<PetListView> {
         title: const Text('Mis mascotas', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: body,
-      floatingActionButton: pets.isEmpty
+      floatingActionButton: pets.isEmpty && archived.isEmpty
           ? null
           : FloatingActionButton.extended(
               backgroundColor: AppColors.turquoise,
