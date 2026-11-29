@@ -11,6 +11,7 @@ import '../../../shared/presentation/widgets/labeled_field.dart';
 import '../../../shared/presentation/widgets/primary_button.dart';
 import '../../application/iam_store.dart';
 import '../auth_error_messages.dart';
+import '../widgets/google_sign_in_section.dart';
 import '../widgets/password_field.dart';
 import 'password_recovery_sheet.dart';
 
@@ -118,6 +119,7 @@ class _SignInViewState extends State<SignInView> {
                   if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
                   const SizedBox(height: 8),
                   PrimaryButton(label: 'Iniciar Sesión', loading: _loading, onPressed: _submit),
+                  const GoogleSignInSection(),
                   const SizedBox(height: 24),
                   Wrap(
                     alignment: WrapAlignment.center,

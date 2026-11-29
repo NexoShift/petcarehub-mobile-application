@@ -20,6 +20,7 @@ import '../clinical_exams/infrastructure/clinical_exams_api.dart';
 import '../iam/application/iam_store.dart';
 import '../iam/domain/repositories/auth_repository.dart';
 import '../iam/infrastructure/auth_api.dart';
+import '../iam/infrastructure/google/google_identity.dart';
 import '../iam/infrastructure/session_storage.dart';
 import '../medical_history/application/medical_history_store.dart';
 import '../medical_history/domain/repositories/medical_history_repository.dart';
@@ -60,6 +61,7 @@ Widget buildApp({
   HistoryAccessRepository? historyAccessRepository,
   SubscriptionsRepository? subscriptionsRepository,
   LinkLauncher? linkLauncher,
+  GoogleIdentity? googleIdentity,
   ImagePickerService? imagePicker,
   bool useGoogleFonts = true,
 }) {
@@ -121,10 +123,16 @@ Widget buildApp({
     }
   });
 
+  final google = googleIdentity ?? GoogleSignInIdentity();
+  iamStore.addListener(() {
+    if (!iamStore.isAuthenticated) google.signOut();
+  });
+
   final GoRouter router = createRouter(iam: iamStore, profiles: profilesStore);
 
   return MultiProvider(
     providers: [
+      Provider<GoogleIdentity>.value(value: google),
       Provider<ImagePickerService>.value(value: imagePicker ?? DeviceImagePickerService()),
       ChangeNotifierProvider.value(value: iamStore),
       ChangeNotifierProvider.value(value: profilesStore),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:petcare_mobile_application/iam/domain/model/account_type.dart';
+import 'package:petcare_mobile_application/iam/domain/model/account_type_required_exception.dart';
 import 'package:petcare_mobile_application/iam/infrastructure/auth_api.dart';
 import 'package:petcare_mobile_application/iam/infrastructure/session_storage.dart';
 import 'package:petcare_mobile_application/shared/infrastructure/api_client.dart';
@@ -79,5 +80,50 @@ void main() {
     expect(session.token, 'saved-token');
     expect(session.isClinicMember, isTrue);
     expect(session.mustChangePassword, isTrue);
+  });
+
+  group('google-sign-in', () {
+    const authenticated = {
+      'userId': 4, 'accountId': 4, 'accountType': 'PET_OWNER', 'email': 'ana@gmail.com',
+      'roles': ['ROLE_PET_OWNER'], 'mustChangePassword': false, 'token': 'jwt-google',
+    };
+
+    test('envía solo el idToken si la cuenta ya existe', () async {
+      late Map<String, dynamic> body;
+      final api = apiWith((request) async {
+        expect(request.url.path, '/api/v1/authentication/google-sign-in');
+        body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode(authenticated), 200);
+      });
+
+      final session = await api.signInWithGoogle(idToken: 'id-token');
+
+      expect(body, {'idToken': 'id-token'});
+      expect(session.token, 'jwt-google');
+    });
+
+    test('envía el tipo de cuenta cuando se crea', () async {
+      late Map<String, dynamic> body;
+      final api = apiWith((request) async {
+        body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode(authenticated), 201);
+      });
+
+      await api.signInWithGoogle(idToken: 'id-token', accountType: AccountType.petOwner);
+
+      expect(body, {'idToken': 'id-token', 'accountType': 'PET_OWNER'});
+    });
+
+    test('el 422 ACCOUNT_TYPE_REQUIRED pide el tipo de cuenta', () async {
+      final api = apiWith((_) async => http.Response(
+            jsonEncode({'status': 422, 'message': 'ACCOUNT_TYPE_REQUIRED: there is no account'}),
+            422,
+          ));
+
+      expect(
+        () => api.signInWithGoogle(idToken: 'id-token'),
+        throwsA(isA<AccountTypeRequiredException>()),
+      );
+    });
   });
 }

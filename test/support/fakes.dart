@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:material_ui/material_ui.dart' show SizedBox, Widget;
 import 'package:petcare_mobile_application/iam/domain/model/account_type.dart';
+import 'package:petcare_mobile_application/iam/domain/model/account_type_required_exception.dart';
 import 'package:petcare_mobile_application/iam/domain/model/user_session.dart';
 import 'package:petcare_mobile_application/iam/domain/repositories/auth_repository.dart';
+import 'package:petcare_mobile_application/iam/infrastructure/google/google_identity.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/clinic.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/person_sex.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/pet.dart';
@@ -153,6 +156,23 @@ class FakeAuthRepository implements AuthRepository {
       throw const ApiError(status: 401, message: 'Invalid credentials');
     }
     return account.session;
+  }
+
+  /// idToken de Google → correo de esa cuenta de Google.
+  final Map<String, String> googleTokens = {};
+  final List<AccountType?> googleAccountTypes = [];
+
+  @override
+  Future<UserSession> signInWithGoogle({required String idToken, AccountType? accountType}) async {
+    _throwIfQueued();
+    googleAccountTypes.add(accountType);
+    final email = googleTokens[idToken];
+    if (email == null) throw const ApiError(status: 401, message: 'Invalid Google sign-in: bad token');
+    final existing = accounts[email];
+    if (existing != null) return existing.session;
+    if (accountType == null) throw const AccountTypeRequiredException();
+    await signUp(email: email, password: 'google', accountType: accountType);
+    return accounts[email]!.session;
   }
 
   @override
@@ -410,4 +430,30 @@ class FakeImagePicker implements ImagePickerService {
 
   @override
   Future<PickedImage?> pick(ImageSourceOption source) async => next;
+}
+
+/// Google en memoria: [nextToken] es lo que "elige" el usuario (null = cancela).
+class FakeGoogleIdentity implements GoogleIdentity {
+  FakeGoogleIdentity({this.nextToken});
+
+  String? nextToken;
+  int signOuts = 0;
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  bool get usesWebButton => false;
+
+  @override
+  Future<String?> signIn() async => nextToken;
+
+  @override
+  Stream<String> get webIdTokens => const Stream.empty();
+
+  @override
+  Widget webButton() => const SizedBox.shrink();
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
