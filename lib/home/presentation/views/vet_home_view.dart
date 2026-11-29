@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../clinical_attention/application/consultations_store.dart';
-import '../../../clinical_attention/application/patient_directory_store.dart';
 import '../../../clinical_attention/domain/model/aggregates/clinical_consultation.dart';
 import '../../../clinical_attention/domain/model/value_objects/consultation_status.dart';
+import '../../../profiles/application/clinic_patients_store.dart';
+import '../../../profiles/application/pets_store.dart' show LoadStatus;
 import '../../../profiles/application/profiles_store.dart';
+import '../../../profiles/domain/model/pet.dart';
 import '../../../profiles/presentation/widgets/register_patient_sheet.dart';
 import '../../../shared/presentation/formatters.dart';
 import '../../../shared/presentation/theme/app_colors.dart';
@@ -17,6 +19,7 @@ import '../../../shared/presentation/widgets/profile_avatar.dart';
 import '../../../shared/presentation/widgets/section_header.dart';
 import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
 import '../widgets/dashboard_header.dart';
+import '../widgets/patient_card.dart';
 import '../widgets/quick_action_card.dart';
 import 'home_shell.dart';
 
@@ -46,18 +49,17 @@ class _VetHomeViewState extends State<VetHomeView> {
   Future<void> _load({bool force = false}) async {
     final clinicId = context.read<ProfilesStore>().clinicId;
     if (clinicId == null) return;
-    final directory = context.read<PatientDirectoryStore>();
+    final patients = context.read<ClinicPatientsStore>();
     final consultations = context.read<ConsultationsStore>();
-    await directory.loadClinic(clinicId, force: force);
-    final patients = directory.patients ?? const [];
-    await consultations.loadForPets([for (final p in patients) p.petId], force: force);
+    await patients.load(clinicId, force: force);
+    await consultations.loadForPets([for (final p in patients.allPatients) p.id], force: force);
     if (mounted) setState(() => _updatedAt = DateTime.now());
   }
 
   @override
   Widget build(BuildContext context) {
     final profiles = context.watch<ProfilesStore>();
-    final directory = context.watch<PatientDirectoryStore>();
+    final patients = context.watch<ClinicPatientsStore>();
     final store = context.watch<ConsultationsStore>();
     final vet = profiles.veterinarian;
     final clinicId = profiles.clinicId;
@@ -83,27 +85,35 @@ class _VetHomeViewState extends State<VetHomeView> {
         title: 'Tu perfil aún no está listo',
         message: 'El administrador de tu clínica debe registrar tu perfil de veterinario desde la web.',
       );
-    } else if (directory.error != null && directory.patients == null) {
+    } else if (patients.status == LoadStatus.error) {
       body = EmptyState(
         icon: Icons.wifi_off,
         title: 'No se pudieron cargar los pacientes',
+        message: patients.error,
         actionLabel: 'Reintentar',
         onAction: () => _load(force: true),
       );
-    } else if (directory.patients == null) {
+    } else if (patients.status != LoadStatus.loaded) {
       body = const Center(child: CircularProgressIndicator());
     } else {
       final today = DateUtils.dateOnly(DateTime.now());
       final ofClinic = store.ofClinic(clinicId);
       final waiting = ofClinic.where((c) => c.status == ConsultationStatus.created).toList();
       final inProgress = ofClinic.where((c) => c.isInProgress).toList();
+      // Una tarjeta por paciente: la consulta en curso primero; luego la sala de espera
+      // (la que llegó antes, primero).
+      final byId = {for (final p in patients.allPatients) p.id: p};
+      List<Pet> petsOf(Iterable<ClinicalConsultation> list) =>
+          {for (final c in list) ?byId[c.petId]}.toList();
+      final inProgressPets = petsOf(inProgress);
+      final waitingPets = petsOf(waiting.reversed).where((p) => !inProgressPets.contains(p)).toList();
       final attendedToday = ofClinic
           .where((c) =>
               c.status == ConsultationStatus.completed &&
               c.completedAt != null &&
               DateUtils.dateOnly(c.completedAt!.toLocal()) == today)
           .length;
-      final loadingConsultations = directory.patients!.any((p) => store.isLoading(p.petId));
+      final loadingConsultations = patients.allPatients.any((p) => store.isLoading(p.id));
 
       body = RefreshIndicator(
         onRefresh: () => _load(force: true),
@@ -125,25 +135,23 @@ class _VetHomeViewState extends State<VetHomeView> {
               child: Text(
                 loadingConsultations
                     ? 'Actualizando consultas…'
-                    : '${directory.patients!.length} pacientes registrados'
+                    : '${patients.allPatients.length} pacientes registrados'
                         '${_updatedAt == null ? '' : ' · Actualizado ${Formatters.time(_updatedAt!)}'}',
                 style: text.bodySmall?.copyWith(color: AppColors.textMuted),
               ),
             ),
             const SizedBox(height: 16),
-            if (inProgress.isNotEmpty) ...[
+            if (inProgressPets.isNotEmpty) ...[
               const SectionHeader(title: 'En curso'),
               const SizedBox(height: 8),
-              for (final c in inProgress) _AgendaTile(consultation: c),
-              const SizedBox(height: 8),
+              for (final pet in inProgressPets) _card(pet, clinicId),
             ],
-            if (waiting.isNotEmpty) ...[
+            if (waitingPets.isNotEmpty) ...[
               const SectionHeader(title: 'En sala de espera'),
               const SizedBox(height: 8),
-              for (final c in waiting) _AgendaTile(consultation: c),
-              const SizedBox(height: 8),
+              for (final pet in waitingPets) _card(pet, clinicId),
             ],
-            if (inProgress.isEmpty && waiting.isEmpty && !loadingConsultations)
+            if (inProgressPets.isEmpty && waitingPets.isEmpty && !loadingConsultations)
               AppCard(
                 child: Text(
                   'No hay consultas abiertas. Las que registres aparecen aquí.',
@@ -165,6 +173,11 @@ class _VetHomeViewState extends State<VetHomeView> {
       body: SafeArea(child: Column(children: [header, Expanded(child: body)])),
     );
   }
+
+  Widget _card(Pet pet, int clinicId) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: PatientCard(key: ValueKey('agenda.${pet.id}'), pet: pet, clinicId: clinicId),
+      );
 }
 
 class _Stat extends StatelessWidget {
@@ -192,84 +205,6 @@ class _Stat extends StatelessWidget {
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy),
             ),
             Text(label, style: text.labelSmall?.copyWith(color: AppColors.textMuted)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Una consulta abierta: paciente, motivo, desde cuándo y el botón para seguir.
-class _AgendaTile extends StatelessWidget {
-  const _AgendaTile({required this.consultation});
-
-  final ClinicalConsultation consultation;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final patient = context.watch<PatientDirectoryStore>().patientOf(consultation.petId);
-    final since = consultation.startedAt ?? consultation.createdAt;
-    final inProgress = consultation.isInProgress;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        key: Key('vetHome.consultation.${consultation.id}'),
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                ProfileAvatar(
-                  radius: 24,
-                  imageUrl: patient?.photoUrl,
-                  fallbackIcon: Icons.pets,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        patient?.name ?? 'Paciente',
-                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
-                      ),
-                      if (patient != null)
-                        Text(
-                          patient.speciesAndBreed,
-                          style: text.bodySmall?.copyWith(color: AppColors.textMuted),
-                        ),
-                    ],
-                  ),
-                ),
-                Text(
-                  '${inProgress ? 'Desde' : 'Llegó'} ${Formatters.time(since.toLocal())}',
-                  style: text.labelSmall?.copyWith(color: AppColors.textMuted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                children: [
-                  const TextSpan(text: 'Motivo: ', style: TextStyle(fontWeight: FontWeight.w700)),
-                  TextSpan(text: consultation.reason),
-                ],
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodySmall?.copyWith(color: AppColors.text),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: Key('vetHome.open.${consultation.id}'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.navy),
-              onPressed: () => context.push(AppRoutes.consultation(consultation.id)),
-              icon: Icon(inProgress ? Icons.play_circle_outline : Icons.play_arrow),
-              label: Text(inProgress ? 'Continuar consulta' : 'Iniciar consulta'),
-            ),
           ],
         ),
       ),

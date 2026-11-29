@@ -25,14 +25,19 @@ class ClinicPatientsStore extends ChangeNotifier {
   Species? get speciesFilter => _speciesFilter;
 
   /// Pacientes filtrados por texto (nombre, código o raza) y especie.
-  List<Pet> get patients {
+  List<Pet> get patients => filtered();
+
+  /// Como [patients], pero la vista puede sumar otros criterios de texto que
+  /// no son de este contexto (por ejemplo, el nombre del dueño).
+  List<Pet> filtered({bool Function(Pet pet, String query)? alsoMatches}) {
     final q = _query.trim().toLowerCase();
     return _patients.where((pet) {
       final matchesSpecies = _speciesFilter == null || pet.species == _speciesFilter;
       final matchesText = q.isEmpty ||
           pet.name.toLowerCase().contains(q) ||
           pet.petCode.toLowerCase().contains(q) ||
-          (pet.breed ?? '').toLowerCase().contains(q);
+          (pet.breed ?? '').toLowerCase().contains(q) ||
+          (alsoMatches?.call(pet, q) ?? false);
       return matchesSpecies && matchesText;
     }).toList();
   }

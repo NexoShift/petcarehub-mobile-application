@@ -1,18 +1,21 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/app_routes.dart';
 import '../../../iam/application/iam_store.dart';
+import '../../../clinical_attention/application/consultations_store.dart';
+import '../../../clinical_attention/domain/model/value_objects/clinical_summary.dart';
+import '../../../clinical_attention/domain/model/value_objects/consultation_status.dart';
 import '../../../profiles/application/clinic_patients_store.dart';
+import '../../../profiles/application/pet_owner_contacts_store.dart';
 import '../../../profiles/application/pets_store.dart' show LoadStatus;
 import '../../../profiles/application/profiles_store.dart';
 import '../../../profiles/domain/model/species.dart';
-import '../../../profiles/presentation/widgets/pet_list_tile.dart';
 import '../../../profiles/presentation/widgets/register_patient_sheet.dart';
+import '../../../shared/presentation/formatters.dart';
 import '../../../shared/presentation/theme/app_colors.dart';
 import '../../../shared/presentation/widgets/empty_state.dart';
 import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
+import '../widgets/patient_card.dart';
 
 /// MM-13 Directorio de pacientes de la clínica: pestaña "Pacientes" del
 /// veterinario e inicio del administrador.
@@ -27,6 +30,9 @@ class PatientsDirectoryView extends StatefulWidget {
 }
 
 class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
+  /// Filtro "En atención": solo pacientes con una consulta programada o en curso.
+  bool _onlyOpen = false;
+  DateTime? _updatedAt;
   @override
   void initState() {
     super.initState();
@@ -35,7 +41,16 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
 
   Future<void> _load({bool force = false}) async {
     final clinicId = context.read<ProfilesStore>().clinicId;
-    if (clinicId != null) await context.read<ClinicPatientsStore>().load(clinicId, force: force);
+    if (clinicId == null) return;
+    final canAttend = context.read<IamStore>().session?.isVeterinarian ?? false;
+    final patients = context.read<ClinicPatientsStore>();
+    final consultations = context.read<ConsultationsStore>();
+    await patients.load(clinicId, force: force);
+    // Las consultas de todos permiten el filtro "En atención" y el resumen del día.
+    if (canAttend) {
+      await consultations.loadForPets([for (final p in patients.allPatients) p.id], force: force);
+    }
+    if (mounted) setState(() => _updatedAt = DateTime.now());
   }
 
   @override
@@ -86,7 +101,7 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
               style: const TextStyle(color: AppColors.text),
               decoration: const InputDecoration(
                 fillColor: Colors.white,
-                hintText: 'Buscar por mascota, raza o ID',
+                hintText: 'Buscar por mascota, dueño o ID',
                 prefixIcon: Icon(Icons.search),
               ),
             ),
@@ -114,7 +129,33 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
     } else if (store.status != LoadStatus.loaded) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      final patients = store.patients;
+      final canAttend = session?.isVeterinarian ?? false;
+      final consultations = context.watch<ConsultationsStore>();
+      final owners = context.watch<PetOwnerContactsStore>();
+      final today = DateUtils.dateOnly(DateTime.now());
+      bool isOpen(int petId) =>
+          ClinicalSummary.of(consultations.consultationsOf(petId) ?? const [], clinicId: clinicId)
+              .openConsultation !=
+          null;
+      final openCount = canAttend ? store.allPatients.where((p) => isOpen(p.id)).length : 0;
+      final attendedToday = canAttend
+          ? consultations
+              .ofClinic(clinicId)
+              .where((c) =>
+                  c.status == ConsultationStatus.completed &&
+                  c.completedAt != null &&
+                  DateUtils.dateOnly(c.completedAt!.toLocal()) == today)
+              .length
+          : 0;
+      final patients = store
+          .filtered(
+            alsoMatches: (pet, q) {
+              final owner = owners.ownerOf(pet.ownerId);
+              return owner != null && '${owner.firstName} ${owner.lastName}'.toLowerCase().contains(q);
+            },
+          )
+          .where((p) => !_onlyOpen || isOpen(p.id))
+          .toList();
       body = RefreshIndicator(
         onRefresh: () => _load(force: true),
         child: ListView(
@@ -129,8 +170,42 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
                 children: [
                   _filter(store, null, 'Todos (${store.allPatients.length})'),
                   for (final s in Species.values) _filter(store, s, '${s.label}s (${store.countOf(s)})'),
+                  if (canAttend)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        key: const Key('patients.filter.open'),
+                        label: Text('En atención ($openCount)'),
+                        selected: _onlyOpen,
+                        onSelected: (value) => setState(() => _onlyOpen = value),
+                        selectedColor: AppColors.turquoise,
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          color: _onlyOpen ? Colors.white : AppColors.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                 ],
               ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${store.allPatients.length} pacientes registrados'
+                    '${canAttend ? ' · $attendedToday atendidos hoy' : ''}',
+                    key: const Key('patients.summary'),
+                    style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                  ),
+                ),
+                if (_updatedAt != null)
+                  Text(
+                    'Actualizado ${Formatters.time(_updatedAt!)}',
+                    style: text.bodySmall?.copyWith(color: AppColors.turquoise, fontWeight: FontWeight.w600),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             if (store.allPatients.isEmpty)
@@ -150,8 +225,13 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
               )
             else
               for (final pet in patients) ...[
-                PetListTile(pet: pet, onTap: () => context.push(AppRoutes.patient(pet.id))),
-                const SizedBox(height: 12),
+                PatientCard(
+                  key: ValueKey(pet.id),
+                  pet: pet,
+                  clinicId: clinicId,
+                  canAttend: canAttend,
+                ),
+                const SizedBox(height: 14),
               ],
           ],
         ),
