@@ -13,7 +13,10 @@ void main() {
   late FakeProfilesRepository profiles;
   late FakePetsRepository pets;
 
+  late FakeMedicalHistoryRepository medicalHistory;
+
   setUp(() {
+    medicalHistory = FakeMedicalHistoryRepository();
     auth = FakeAuthRepository()..addAccount('Secreta123', ownerSession());
     profiles = FakeProfilesRepository();
     pets = FakePetsRepository();
@@ -30,6 +33,7 @@ void main() {
         profilesRepository: profiles,
         petsRepository: pets,
         consultationsRepository: FakeConsultationsRepository(),
+        medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),

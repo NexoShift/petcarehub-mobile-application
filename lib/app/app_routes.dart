@@ -31,6 +31,10 @@ class AppRoutes {
   static String petConsultation(int petId, int consultationId) =>
       '/pets/$petId/consultations/$consultationId';
   static String patientHistory(int petId) => '/patients/$petId/history';
+
+  // Medical History: alergias, vacunas y línea de tiempo.
+  static String petMedicalHistory(int petId) => '/pets/$petId/medical-history';
+  static String patientMedicalHistory(int petId) => '/patients/$petId/medical-history';
   static String consultation(int consultationId) => '/consultations/$consultationId';
   static String newConsultation({int? petId}) =>
       petId == null ? '/consultations/new' : '/consultations/new?petId=$petId';

@@ -35,7 +35,10 @@ void main() {
   late FakePetsRepository pets;
   late FakeSubscriptionsRepository subscriptions;
 
+  late FakeMedicalHistoryRepository medicalHistory;
+
   setUp(() {
+    medicalHistory = FakeMedicalHistoryRepository();
     auth = FakeAuthRepository()..addAccount('Secreta123', ownerSession());
     profiles = FakeProfilesRepository()..petOwnersByUserId[1] = roberto;
     pets = FakePetsRepository();
@@ -53,6 +56,7 @@ void main() {
         profilesRepository: profiles,
         petsRepository: pets,
         consultationsRepository: FakeConsultationsRepository(),
+        medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: subscriptions,
         linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),
