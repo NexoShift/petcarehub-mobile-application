@@ -12,6 +12,7 @@ import '../../../../shared/presentation/widgets/error_banner.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../../../shared/presentation/widgets/photo_picker_field.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
+import '../../../../subscriptions/presentation/subscription_error_messages.dart';
 import '../../../application/pets_store.dart';
 import '../../../application/profiles_store.dart';
 import '../../../domain/model/pet.dart';
@@ -40,6 +41,9 @@ class _PetFormViewState extends State<PetFormView> {
   Pet? _editing;
   bool _loading = false;
   String? _error;
+
+  /// El backend rechazó por el plan (sin plan activo o límite de mascotas).
+  bool _planBlocked = false;
 
   bool get _isEdit => widget.petId != null;
 
@@ -91,6 +95,7 @@ class _PetFormViewState extends State<PetFormView> {
     setState(() {
       _loading = true;
       _error = null;
+      _planBlocked = false;
     });
     try {
       if (_isEdit) {
@@ -102,9 +107,14 @@ class _PetFormViewState extends State<PetFormView> {
       }
     } on ApiError catch (error) {
       if (mounted) {
-        setState(() => _error = error.isNetworkError
-            ? error.message
-            : 'No se pudo guardar la mascota: ${error.message}');
+        final planMessage = planRestrictionMessage(error);
+        setState(() {
+          _planBlocked = planMessage != null;
+          _error = planMessage ??
+              (error.isNetworkError
+                  ? error.message
+                  : 'No se pudo guardar la mascota: ${error.message}');
+        });
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -210,6 +220,16 @@ class _PetFormViewState extends State<PetFormView> {
                   ),
                 ),
                 if (_error != null) ...[const SizedBox(height: 16), ErrorBanner(_error!)],
+                if (_planBlocked)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('pet.plans'),
+                      onPressed: () => context.push(AppRoutes.plans),
+                      icon: const Icon(Icons.workspace_premium_outlined),
+                      label: const Text('Ver planes'),
+                    ),
+                  ),
                 const SizedBox(height: 24),
                 PrimaryButton(
                   key: const Key('pet.submit'),

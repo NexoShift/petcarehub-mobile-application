@@ -13,6 +13,7 @@ import '../../../profiles/presentation/widgets/register_patient_sheet.dart';
 import '../../../shared/presentation/theme/app_colors.dart';
 import '../../../shared/presentation/widgets/empty_state.dart';
 import '../../../shared/presentation/widgets/profile_avatar.dart';
+import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
 import '../widgets/dashboard_header.dart';
 
 /// MM-13 Directorio de pacientes de la clínica (inicio del veterinario).
@@ -103,6 +104,9 @@ class _VetDashboardViewState extends State<VetDashboardView> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
+            const PlanRequiredBanner(
+              message: 'Con el plan de la clínica agregas veterinarios y usas la IA en consulta.',
+            ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
