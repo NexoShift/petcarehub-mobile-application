@@ -30,6 +30,10 @@ class ProfilesApi implements ProfilesRepository {
       ProfileAssemblers.petOwner(await _client.get('/pet-owners', query: {'userId': '$userId'})));
 
   @override
+  Future<PetOwner> getPetOwner(int petOwnerId) async =>
+      ProfileAssemblers.petOwner(await _client.get('/pet-owners/$petOwnerId'));
+
+  @override
   Future<PetOwner> createPetOwner({
     required int userId,
     required String email,
