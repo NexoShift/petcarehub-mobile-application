@@ -356,8 +356,15 @@ class FakePetsRepository implements PetsRepository {
       pets.values.where((p) => p.petCode == petCode).firstOrNull;
 
   @override
-  Future<void> registerClinicPatient({required int clinicId, required int petId}) async {
+  Future<void> registerClinicPatient({
+    required int clinicId,
+    required int petId,
+    required String petCode,
+  }) async {
     _throwIfQueued();
+    if (pets[petId]?.petCode != petCode) {
+      throw const ApiError(status: 403, message: 'The pet code does not match');
+    }
     final list = patientsByClinic.putIfAbsent(clinicId, () => []);
     if (list.contains(petId)) throw const ApiError(status: 409, message: 'Already a patient');
     list.add(petId);

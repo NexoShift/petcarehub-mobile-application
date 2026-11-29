@@ -107,6 +107,17 @@ void main() {
       expect(store.allPatients, hasLength(3));
     });
 
+    test('registrar con un código que no es de la mascota lanza 403', () async {
+      final store = ClinicPatientsStore(repository: repository);
+      await store.load(5);
+      final rocky = await store.findByCode('PET-ROCKY234');
+      await expectLater(
+        store.register(clinicId: 5, pet: pet(id: rocky!.id, name: 'Rocky', code: 'PET-ZZZZZZZZ')),
+        throwsA(isA<ApiError>().having((e) => e.status, 'status', 403)),
+      );
+      expect(store.isPatient(rocky.id), isFalse);
+    });
+
     test('registrar dos veces lanza 409', () async {
       final store = ClinicPatientsStore(repository: repository);
       await store.load(5);
