@@ -87,7 +87,7 @@ class _VisionAnalysisCardState extends State<VisionAnalysisCard> {
             )
           else
             for (final finding in ranked)
-              _FindingRow(
+              VisionFindingRow(
                 finding: finding,
                 color: finding.hasLocation ? findingColor(located.indexOf(finding)) : AppColors.navy,
               ),
@@ -97,8 +97,9 @@ class _VisionAnalysisCardState extends State<VisionAnalysisCard> {
   }
 }
 
-class _FindingRow extends StatelessWidget {
-  const _FindingRow({required this.finding, required this.color});
+/// Un hallazgo con su porcentaje y una barra del color de su caja.
+class VisionFindingRow extends StatelessWidget {
+  const VisionFindingRow({super.key, required this.finding, required this.color});
 
   final VisionFinding finding;
   final Color color;

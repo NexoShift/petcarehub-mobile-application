@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:petcare_mobile_application/ai_assistance/presentation/widgets/findings_image.dart';
 import 'package:petcare_mobile_application/app/dependencies.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/consultation_status.dart';
 import 'package:petcare_mobile_application/iam/infrastructure/session_storage.dart';
@@ -18,23 +19,28 @@ void main() {
   late FakeAiAssistanceRepository ai;
   late FakeImagePicker picker;
   late FakeConsultationsRepository consultations;
+  late FakeLiveCamera camera;
 
   setUp(() {
     subscriptions = FakeSubscriptionsRepository();
     ai = FakeAiAssistanceRepository(subscriptions: subscriptions);
     consultations = FakeConsultationsRepository();
-    picker = FakeImagePicker()
-      ..next = PickedImage(
-        bytes: Uint8List.fromList(FakeAiAssistanceRepository.pixel),
-        fileName: 'piel.png',
-        mimeType: 'image/png',
-      );
+    final photo = PickedImage(
+      bytes: Uint8List.fromList(FakeAiAssistanceRepository.pixel),
+      fileName: 'piel.png',
+      mimeType: 'image/png',
+    );
+    picker = FakeImagePicker()..next = photo;
+    camera = FakeLiveCamera(photo: photo);
   });
 
   Future<void> pumpApp(WidgetTester tester, String token) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    // Sin animaciones que se repiten (el recuadro guía de la cámara).
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(
       buildApp(
         storage: InMemorySessionStorage(initialToken: token),
@@ -58,6 +64,7 @@ void main() {
         aiAssistanceRepository: ai,
         linkLauncher: FakeLinkLauncher(),
         imagePicker: picker,
+        liveCamera: () => camera,
         useGoogleFonts: false,
       ),
     );
@@ -119,6 +126,7 @@ void main() {
 
     ai.nextError = const ApiError(status: 422, message: 'Image is not evaluable');
     await tapOn(tester, find.byKey(const Key('vision.camera')));
+    await tapOn(tester, find.byKey(const Key('visionCamera.capture')));
     expect(find.textContaining('no se puede evaluar'), findsOneWidget);
   });
 
@@ -145,6 +153,97 @@ void main() {
 
     expect(find.text('Analizar para la consulta N.° 8'), findsOneWidget);
     await tapOn(tester, find.byKey(const Key('vision.camera')));
+    expect(find.text('Análisis · Consulta N.° 8'), findsOneWidget);
+    await tapOn(tester, find.byKey(const Key('visionCamera.capture')));
     expect(ai.analyzedConsultations, [8]);
+  });
+
+  group('cámara dentro de la app', () {
+    Future<void> openCamera(WidgetTester tester) async {
+      await pumpApp(tester, 'jwt-owner');
+      await tapOn(tester, find.text('Mis mascotas').last);
+      await tapOn(tester, find.text('Max'));
+      await tapOn(tester, find.byKey(const Key('pet.vision')));
+      await tapOn(tester, find.byKey(const Key('vision.camera')));
+    }
+
+    testWidgets('muestra la vista previa con el recuadro guía y los créditos', (tester) async {
+      await openCamera(tester);
+      expect(find.byKey(const Key('fakeCamera.preview')), findsOneWidget);
+      expect(find.byKey(const Key('visionCamera.guide')), findsOneWidget);
+      expect(find.text('20 de 20 análisis'), findsOneWidget);
+      // El dueño solo analiza piel: no elige tipo.
+      expect(find.byKey(const Key('visionCamera.type.RADIOGRAPH')), findsNothing);
+      expect(camera.starts, 1);
+    });
+
+    testWidgets('captura, dibuja la caja real y muestra el hallazgo principal', (tester) async {
+      await openCamera(tester);
+      await tapOn(tester, find.byKey(const Key('visionCamera.capture')));
+
+      expect(camera.captures, 1);
+      // La foto capturada con las cajas del modelo (se dibujan al decodificar la imagen).
+      expect(find.byType(FindingsImage), findsOneWidget);
+      expect(find.byKey(const Key('visionCamera.topFinding')), findsOneWidget);
+      expect(find.text('Dermatitis'), findsOneWidget);
+      expect(find.text('Probable · confianza del modelo'), findsOneWidget);
+      expect(find.byKey(const Key('visionCamera.disclaimer')), findsOneWidget);
+      expect(find.text('19 de 20 análisis'), findsOneWidget);
+
+      await tapOn(tester, find.byKey(const Key('visionCamera.done')));
+      // De vuelta, el análisis queda en la lista de la mascota.
+      expect(find.text('Análisis de imagen con IA'), findsOneWidget);
+      expect(find.byKey(const Key('vision.analysis.1')), findsOneWidget);
+      expect(camera.disposed, isTrue);
+    });
+
+    testWidgets('"Nueva foto" vuelve a la cámara en vivo', (tester) async {
+      await openCamera(tester);
+      await tapOn(tester, find.byKey(const Key('visionCamera.capture')));
+      await tapOn(tester, find.byKey(const Key('visionCamera.retake')));
+      expect(find.byKey(const Key('fakeCamera.preview')), findsOneWidget);
+      expect(camera.starts, 2);
+    });
+
+    testWidgets('alterna entre la cámara trasera y la frontal', (tester) async {
+      await openCamera(tester);
+      await tapOn(tester, find.byKey(const Key('visionCamera.switch')));
+      expect(camera.switches, 1);
+    });
+
+    testWidgets('sin permiso de cámara ofrece la del teléfono o la galería', (tester) async {
+      camera
+        ..unavailable = true
+        ..permissionDenied = true;
+      await openCamera(tester);
+      expect(find.text('Sin permiso para usar la cámara'), findsOneWidget);
+
+      await tapOn(tester, find.byKey(const Key('visionCamera.gallery')));
+      expect(find.text('Dermatitis'), findsOneWidget);
+      expect(ai.analyses, hasLength(1));
+    });
+
+    testWidgets('el veterinario elige radiografía en la cámara', (tester) async {
+      await pumpApp(tester, 'jwt-vet');
+      await tapOn(tester, find.byKey(const Key('tab.5')));
+      await tapOn(tester, find.text('Max'));
+      await tapOn(tester, find.byKey(const Key('patient.vision')));
+      await tapOn(tester, find.byKey(const Key('vision.camera')));
+
+      await tapOn(tester, find.byKey(const Key('visionCamera.type.RADIOGRAPH')));
+      expect(find.text('Encuadra la radiografía completa, sin reflejos.'), findsOneWidget);
+      await tapOn(tester, find.byKey(const Key('visionCamera.capture')));
+      expect(ai.analyses.single.imageType.code, 'RADIOGRAPH');
+    });
+
+    testWidgets('sin créditos no deja capturar', (tester) async {
+      subscriptions.visionAvailable = 0;
+      await pumpApp(tester, 'jwt-owner');
+      await tapOn(tester, find.text('Mis mascotas').last);
+      await tapOn(tester, find.text('Max'));
+      await tapOn(tester, find.byKey(const Key('pet.vision')));
+      // El botón de la pantalla ya está deshabilitado; la cámara tampoco captura.
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('vision.camera'))).onPressed, isNull);
+    });
   });
 }

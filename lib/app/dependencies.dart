@@ -38,6 +38,7 @@ import '../profiles/infrastructure/pets_api.dart';
 import '../profiles/infrastructure/profiles_api.dart';
 import '../shared/infrastructure/api_client.dart';
 import '../shared/infrastructure/image_picker_service.dart';
+import '../shared/infrastructure/live_camera.dart';
 import '../shared/infrastructure/link_launcher.dart';
 import '../subscriptions/application/subscription_store.dart';
 import '../subscriptions/domain/repositories/subscriptions_repository.dart';
@@ -64,6 +65,7 @@ Widget buildApp({
   LinkLauncher? linkLauncher,
   GoogleIdentity? googleIdentity,
   ImagePickerService? imagePicker,
+  LiveCameraFactory? liveCamera,
   bool useGoogleFonts = true,
 }) {
   final sessionStorage = storage ?? SessionStorage();
@@ -140,6 +142,8 @@ Widget buildApp({
       // Enlaces externos (Stripe y llamar al dueño desde la tarjeta del paciente).
       Provider<LinkLauncher>.value(value: launcher),
       Provider<ImagePickerService>.value(value: imagePicker ?? DeviceImagePickerService()),
+      // Cámara en vivo del análisis visual (una nueva por pantalla).
+      Provider<LiveCameraFactory>.value(value: liveCamera ?? DeviceLiveCamera.new),
       ChangeNotifierProvider.value(value: iamStore),
       ChangeNotifierProvider.value(value: profilesStore),
       ChangeNotifierProvider.value(value: petsStore),

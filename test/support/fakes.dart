@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart' show SizedBox, Widget;
+import 'package:material_ui/material_ui.dart' show Key, SizedBox, Widget;
 import 'package:petcare_mobile_application/iam/domain/model/account_type.dart';
 import 'package:petcare_mobile_application/iam/domain/model/account_type_required_exception.dart';
 import 'package:petcare_mobile_application/iam/domain/model/user_session.dart';
@@ -19,6 +19,7 @@ import 'package:petcare_mobile_application/profiles/domain/repositories/profiles
 import 'package:petcare_mobile_application/shared/domain/api_error.dart';
 import 'package:petcare_mobile_application/shared/domain/picked_image.dart';
 import 'package:petcare_mobile_application/shared/infrastructure/image_picker_service.dart';
+import 'package:petcare_mobile_application/shared/infrastructure/live_camera.dart';
 
 export 'ai_fakes.dart';
 export 'clinical_fakes.dart';
@@ -438,6 +439,48 @@ class FakeImagePicker implements ImagePickerService {
 
   @override
   Future<PickedImage?> pick(ImageSourceOption source) async => next;
+}
+
+/// Cámara en memoria: [photo] es lo que "captura"; [unavailable] simula que no
+/// hay cámara o que el usuario negó el permiso.
+class FakeLiveCamera implements LiveCamera {
+  FakeLiveCamera({this.photo, this.unavailable = false, this.permissionDenied = false, this.cameras = 2});
+
+  PickedImage? photo;
+  bool unavailable;
+  bool permissionDenied;
+  int cameras;
+  int starts = 0;
+  int captures = 0;
+  int switches = 0;
+  bool disposed = false;
+
+  @override
+  bool get canSwitch => cameras > 1;
+
+  @override
+  Future<void> start() async {
+    starts++;
+    disposed = false;
+    if (unavailable) throw CameraUnavailableException(permissionDenied: permissionDenied);
+  }
+
+  @override
+  Widget buildPreview() => const SizedBox.expand(key: Key('fakeCamera.preview'));
+
+  @override
+  Future<PickedImage> capture() async {
+    captures++;
+    final image = photo;
+    if (image == null) throw const CameraUnavailableException();
+    return image;
+  }
+
+  @override
+  Future<void> switchCamera() async => switches++;
+
+  @override
+  Future<void> dispose() async => disposed = true;
 }
 
 /// Google en memoria: [nextToken] es lo que "elige" el usuario (null = cancela).
