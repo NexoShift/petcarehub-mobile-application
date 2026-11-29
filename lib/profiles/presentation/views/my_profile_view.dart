@@ -1,27 +1,20 @@
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../iam/application/iam_store.dart';
-import '../../../../shared/domain/api_error.dart';
-import '../../../../shared/domain/picked_image.dart';
 import '../../../../shared/presentation/theme/app_colors.dart';
-import '../../../../shared/presentation/validators.dart';
 import '../../../../shared/presentation/widgets/app_card.dart';
-import '../../../../shared/presentation/widgets/error_banner.dart';
-import '../../../../shared/presentation/widgets/labeled_field.dart';
-import '../../../../shared/presentation/widgets/photo_picker_field.dart';
-import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../../../shared/presentation/widgets/profile_avatar.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
+import '../../../../shared/presentation/widgets/status_chip.dart';
+import '../../application/pets_store.dart';
 import '../../application/profiles_store.dart';
-import '../../domain/model/person_sex.dart';
 import '../../domain/model/pet_owner.dart';
 
-/// Pestaña "Perfil". El dueño edita sus datos y su foto; el veterinario y el
-/// admin ven su ficha y su clínica (se editan desde la web).
+/// "Mi perfil": los datos del usuario ordenados y de solo lectura. El dueño los cambia con
+/// "Editar perfil" (otra pantalla); el veterinario y la clínica los editan desde la web.
 class MyProfileView extends StatelessWidget {
   const MyProfileView({super.key});
 
@@ -31,14 +24,13 @@ class MyProfileView extends StatelessWidget {
     final owner = profiles.petOwner;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Mi perfil', style: TextStyle(fontWeight: FontWeight.w700))),
+      appBar: AppBar(
+        title: const Text('Mi perfil', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          if (owner != null)
-            _OwnerProfileForm(key: ValueKey(owner.id), owner: owner)
-          else
-            const _ClinicProfileCard(),
+          if (owner != null) _OwnerProfile(owner: owner) else const _ClinicProfile(),
           const SizedBox(height: 24),
           const _AccountSection(),
         ],
@@ -47,176 +39,95 @@ class MyProfileView extends StatelessWidget {
   }
 }
 
-class _OwnerProfileForm extends StatefulWidget {
-  const _OwnerProfileForm({super.key, required this.owner});
+/// Cabecera común: foto, nombre, correo y el rol.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.name,
+    required this.email,
+    required this.role,
+    this.imageUrl,
+    this.initials,
+    this.fallbackIcon = Icons.person,
+    this.extra,
+  });
 
-  final PetOwner owner;
-
-  @override
-  State<_OwnerProfileForm> createState() => _OwnerProfileFormState();
-}
-
-class _OwnerProfileFormState extends State<_OwnerProfileForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _firstName = TextEditingController(text: widget.owner.firstName);
-  late final _lastName = TextEditingController(text: widget.owner.lastName);
-  late final _phone = TextEditingController(
-    text: FormValidators.fromApiPhone(widget.owner.phoneNumber),
-  );
-  late PersonSex? _sex = widget.owner.sex;
-  PickedImage? _preview;
-  bool _saving = false;
-  bool _uploading = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _firstName.dispose();
-    _lastName.dispose();
-    _phone.dispose();
-    super.dispose();
-  }
-
-  Future<void> _uploadPhoto(PickedImage image) async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _preview = image;
-      _uploading = true;
-    });
-    try {
-      await context.read<ProfilesStore>().updatePetOwnerImage(image);
-      messenger.showSnackBar(const SnackBar(content: Text('Foto actualizada')));
-    } on ApiError catch (error) {
-      setState(() => _preview = null);
-      messenger.showSnackBar(SnackBar(content: Text('No se pudo subir la foto: ${error.message}')));
-    } finally {
-      if (mounted) setState(() => _uploading = false);
-    }
-  }
-
-  Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await context.read<ProfilesStore>().updatePetOwner(
-            firstName: _firstName.text,
-            lastName: _lastName.text,
-            phoneNumber: FormValidators.toApiPhone(_phone.text),
-            sex: _sex,
-          );
-      messenger.showSnackBar(const SnackBar(content: Text('Datos guardados')));
-    } on ApiError catch (error) {
-      if (mounted) setState(() => _error = 'No se pudieron guardar los cambios: ${error.message}');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
+  final String name;
+  final String email;
+  final String role;
+  final String? imageUrl;
+  final String? initials;
+  final IconData fallbackIcon;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
-    final owner = context.watch<ProfilesStore>().petOwner ?? widget.owner;
     final text = Theme.of(context).textTheme;
-    return Form(
-      key: _formKey,
+    return AppCard(
+      key: const Key('profile.header'),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              PhotoPickerField(
-                imageUrl: owner.profileImageUrl,
-                preview: _preview,
-                initials: ProfileAvatar.initialsOf(owner.firstName, owner.lastName),
-                fallbackIcon: Icons.person,
-                onPicked: _uploadPhoto,
-              ),
-              if (_uploading) const CircularProgressIndicator(),
-            ],
-          ),
+          ProfileAvatar(radius: 48, imageUrl: imageUrl, initials: initials, fallbackIcon: fallbackIcon),
           const SizedBox(height: 12),
           Text(
-            owner.fullName,
+            name,
             textAlign: TextAlign.center,
-            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy),
           ),
+          const SizedBox(height: 2),
           Text(
-            owner.email,
+            email,
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
           ),
-          const SizedBox(height: 24),
-          const SectionHeader(title: 'Datos personales'),
-          const SizedBox(height: 8),
-          AppCard(
+          const SizedBox(height: 10),
+          StatusChip(label: role, color: AppColors.turquoise),
+          if (extra != null) ...[const SizedBox(height: 16), extra!],
+        ],
+      ),
+    );
+  }
+}
+
+/// Un dato con su ícono, su nombre y su valor ("Sin registrar" si falta).
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, required this.value, this.valueKey});
+
+  final IconData icon;
+  final String label;
+  final String? value;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final missing = value == null || value!.trim().isEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.turquoiseSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.deepBlue),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LabeledField(
-                  label: 'Nombres',
-                  child: TextFormField(
-                    key: const Key('profile.firstName'),
-                    controller: _firstName,
-                    textCapitalization: TextCapitalization.words,
-                    validator: (v) => FormValidators.required(v, 'Ingresa tus nombres'),
+                Text(label, style: text.labelSmall?.copyWith(color: AppColors.textMuted)),
+                const SizedBox(height: 2),
+                Text(
+                  missing ? 'Sin registrar' : value!,
+                  key: valueKey,
+                  style: text.bodyLarge?.copyWith(
+                    fontWeight: missing ? FontWeight.w400 : FontWeight.w600,
+                    color: missing ? AppColors.textMuted : AppColors.text,
                   ),
-                ),
-                const SizedBox(height: 16),
-                LabeledField(
-                  label: 'Apellidos',
-                  child: TextFormField(
-                    key: const Key('profile.lastName'),
-                    controller: _lastName,
-                    textCapitalization: TextCapitalization.words,
-                    validator: (v) => FormValidators.required(v, 'Ingresa tus apellidos'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                LabeledField(
-                  label: 'Teléfono móvil',
-                  hint: 'Opcional',
-                  child: TextFormField(
-                    key: const Key('profile.phone'),
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    validator: FormValidators.optionalPeruvianMobile,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(9),
-                    ],
-                    decoration: const InputDecoration(prefixText: '+51 '),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                LabeledField(
-                  label: 'Sexo',
-                  hint: 'Opcional',
-                  child: SegmentedButton<PersonSex>(
-                    emptySelectionAllowed: true,
-                    showSelectedIcon: false,
-                    segments: [
-                      for (final s in PersonSex.values) ButtonSegment(value: s, label: Text(s.label)),
-                    ],
-                    selected: {?_sex},
-                    onSelectionChanged: (s) => setState(() => _sex = s.isEmpty ? null : s.first),
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: AppColors.turquoiseSoft,
-                      selectedForegroundColor: AppColors.navy,
-                    ),
-                  ),
-                ),
-                if (_error != null) ...[const SizedBox(height: 16), ErrorBanner(_error!)],
-                const SizedBox(height: 16),
-                PrimaryButton(
-                  key: const Key('profile.save'),
-                  label: 'Guardar cambios',
-                  showArrow: false,
-                  loading: _saving,
-                  onPressed: _save,
                 ),
               ],
             ),
@@ -227,9 +138,123 @@ class _OwnerProfileFormState extends State<_OwnerProfileForm> {
   }
 }
 
+/// Tarjeta con varios [_InfoRow] separados por líneas.
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.rows, this.footer});
+
+  final List<Widget> rows;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 64, color: AppColors.border),
+            row,
+          ],
+          if (footer != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Text(
+                footer!,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.textMuted, fontStyle: FontStyle.italic),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// +51 987 689 268
+String? _formatPhone(String? value) {
+  if (value == null || value.trim().isEmpty) return null;
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  final local = digits.startsWith('51') && digits.length == 11 ? digits.substring(2) : digits;
+  if (local.length != 9) return value;
+  return '+51 ${local.substring(0, 3)} ${local.substring(3, 6)} ${local.substring(6)}';
+}
+
+class _OwnerProfile extends StatelessWidget {
+  const _OwnerProfile({required this.owner});
+
+  final PetOwner owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final pets = context.watch<PetsStore>().activePets.length;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ProfileHeader(
+          name: owner.fullName,
+          email: owner.email,
+          role: 'Dueño de mascota',
+          imageUrl: owner.profileImageUrl,
+          initials: ProfileAvatar.initialsOf(owner.firstName, owner.lastName),
+          extra: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.pets, size: 16, color: AppColors.turquoise),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  pets == 1 ? '1 mascota registrada' : '$pets mascotas registradas',
+                  key: const Key('profile.petsCount'),
+                  style: text.bodyMedium?.copyWith(color: AppColors.navy, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          key: const Key('profile.edit'),
+          onPressed: () => context.push(AppRoutes.editProfile),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Editar perfil'),
+        ),
+        const SizedBox(height: 24),
+        const SectionHeader(title: 'Datos personales'),
+        const SizedBox(height: 8),
+        _InfoCard(
+          rows: [
+            _InfoRow(
+              icon: Icons.badge_outlined,
+              label: 'Nombres',
+              value: owner.firstName,
+              valueKey: const Key('profile.firstName'),
+            ),
+            _InfoRow(
+              icon: Icons.badge_outlined,
+              label: 'Apellidos',
+              value: owner.lastName,
+              valueKey: const Key('profile.lastName'),
+            ),
+            _InfoRow(icon: Icons.mail_outline, label: 'Correo', value: owner.email),
+            _InfoRow(
+              icon: Icons.phone_outlined,
+              label: 'Teléfono móvil',
+              value: _formatPhone(owner.phoneNumber),
+              valueKey: const Key('profile.phone'),
+            ),
+            _InfoRow(icon: Icons.wc_outlined, label: 'Sexo', value: owner.sex?.label),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Ficha del veterinario y de su clínica (solo lectura en el móvil).
-class _ClinicProfileCard extends StatelessWidget {
-  const _ClinicProfileCard();
+class _ClinicProfile extends StatelessWidget {
+  const _ClinicProfile();
 
   @override
   Widget build(BuildContext context) {
@@ -237,65 +262,68 @@ class _ClinicProfileCard extends StatelessWidget {
     final session = context.watch<IamStore>().session;
     final vet = profiles.veterinarian;
     final clinic = profiles.clinic;
-    final text = Theme.of(context).textTheme;
-    final muted = text.bodySmall?.copyWith(color: AppColors.textMuted);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: ProfileAvatar(
-            radius: 48,
-            imageUrl: vet?.profileImageUrl ?? clinic?.profileImageUrl,
-            initials: vet == null ? null : ProfileAvatar.initialsOf(vet.firstName, vet.lastName),
-            fallbackIcon: Icons.local_hospital,
-          ),
+        _ProfileHeader(
+          name: vet != null ? 'Dr(a). ${vet.fullName}' : clinic?.name ?? '',
+          email: session?.email ?? '',
+          role: vet != null
+              ? 'Médico veterinario'
+              : (session?.isClinicAdmin ?? false)
+              ? 'Administrador de la clínica'
+              : 'Clínica',
+          imageUrl: vet?.profileImageUrl ?? clinic?.profileImageUrl,
+          initials: vet == null ? null : ProfileAvatar.initialsOf(vet.firstName, vet.lastName),
+          fallbackIcon: Icons.local_hospital,
         ),
-        const SizedBox(height: 12),
-        Text(
-          vet != null ? 'Dr(a). ${vet.fullName}' : clinic?.name ?? '',
-          textAlign: TextAlign.center,
-          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
-        ),
-        Text(session?.email ?? '', textAlign: TextAlign.center, style: muted),
-        if (vet?.licenseNumber != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            'CMVP ${vet!.licenseNumber}${vet.specialty == null ? '' : ' • ${vet.specialty}'}',
-            textAlign: TextAlign.center,
-            style: text.labelMedium?.copyWith(color: AppColors.deepBlue),
+        if (vet != null) ...[
+          const SizedBox(height: 24),
+          const SectionHeader(title: 'Datos profesionales'),
+          const SizedBox(height: 8),
+          _InfoCard(
+            rows: [
+              _InfoRow(
+                icon: Icons.verified_outlined,
+                label: 'Colegiatura CMVP',
+                value: vet.licenseNumber,
+                valueKey: const Key('profile.license'),
+              ),
+              _InfoRow(icon: Icons.medical_services_outlined, label: 'Especialidad', value: vet.specialty),
+              _InfoRow(icon: Icons.phone_outlined, label: 'Teléfono', value: _formatPhone(vet.phoneNumber)),
+            ],
           ),
         ],
         const SizedBox(height: 24),
         const SectionHeader(title: 'Centro veterinario'),
         const SizedBox(height: 8),
-        AppCard(
-          child: clinic == null
-              ? Text(
-                  'Tu perfil de veterinario aún no está registrado. Pide al administrador de tu clínica que lo complete desde la web.',
-                  style: muted,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      clinic.name,
-                      style: text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
-                      ),
-                    ),
-                    if (clinic.address != null) Text(clinic.address!, style: muted),
-                    if (clinic.phoneNumber != null) Text(clinic.phoneNumber!, style: muted),
-                    if (clinic.ruc != null) Text('RUC ${clinic.ruc}', style: muted),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Los datos de la clínica y del equipo se editan desde la web.',
-                      style: muted?.copyWith(fontStyle: FontStyle.italic),
-                    ),
-                  ],
-                ),
-        ),
+        if (clinic == null)
+          AppCard(
+            child: Text(
+              'Tu perfil de veterinario aún no está registrado. Pide al administrador de tu clínica que lo complete desde la web.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
+          )
+        else
+          _InfoCard(
+            rows: [
+              _InfoRow(
+                icon: Icons.local_hospital_outlined,
+                label: 'Clínica',
+                value: clinic.name,
+                valueKey: const Key('profile.clinic'),
+              ),
+              _InfoRow(icon: Icons.place_outlined, label: 'Dirección', value: clinic.address),
+              _InfoRow(
+                icon: Icons.phone_outlined,
+                label: 'Teléfono',
+                value: _formatPhone(clinic.phoneNumber),
+              ),
+              _InfoRow(icon: Icons.receipt_long_outlined, label: 'RUC', value: clinic.ruc),
+            ],
+            footer: 'Los datos de la clínica y del equipo se editan desde la web.',
+          ),
       ],
     );
   }
