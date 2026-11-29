@@ -45,6 +45,8 @@ void main() {
         petsRepository: pets,
         consultationsRepository: consultations,
         externalProfilesService: external,
+        subscriptionsRepository: FakeSubscriptionsRepository(),
+        linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),
         useGoogleFonts: false,
       ),

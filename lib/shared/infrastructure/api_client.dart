@@ -50,6 +50,10 @@ class ApiClient {
   Future<dynamic> put(String path, {Object? body}) =>
       _send(() => _http.put(uri(path), headers: _headers(json: true), body: jsonEncode(body)));
 
+  /// PATCH con JSON (programar o revertir la cancelación de la suscripción).
+  Future<dynamic> patch(String path, {Object? body}) =>
+      _send(() => _http.patch(uri(path), headers: _headers(json: true), body: jsonEncode(body)));
+
   /// POST multipart para los endpoints @ModelAttribute (crear perfil, mascota...).
   /// Los campos nulos no se envían. [files] van como partes de archivo.
   Future<dynamic> postMultipart(

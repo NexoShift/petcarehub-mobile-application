@@ -30,6 +30,8 @@ void main() {
         profilesRepository: profiles,
         petsRepository: pets,
         consultationsRepository: FakeConsultationsRepository(),
+        subscriptionsRepository: FakeSubscriptionsRepository(),
+        linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),
         useGoogleFonts: false,
       ),

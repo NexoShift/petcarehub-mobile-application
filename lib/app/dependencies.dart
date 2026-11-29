@@ -26,6 +26,10 @@ import '../profiles/infrastructure/pets_api.dart';
 import '../profiles/infrastructure/profiles_api.dart';
 import '../shared/infrastructure/api_client.dart';
 import '../shared/infrastructure/image_picker_service.dart';
+import '../shared/infrastructure/link_launcher.dart';
+import '../subscriptions/application/subscription_store.dart';
+import '../subscriptions/domain/repositories/subscriptions_repository.dart';
+import '../subscriptions/infrastructure/subscriptions_api.dart';
 import 'app.dart';
 import 'app_router.dart';
 
@@ -41,6 +45,8 @@ Widget buildApp({
   ConsultationsRepository? consultationsRepository,
   ExternalProfilesService? externalProfilesService,
   ClinicalExamsRepository? clinicalExamsRepository,
+  SubscriptionsRepository? subscriptionsRepository,
+  LinkLauncher? linkLauncher,
   ImagePickerService? imagePicker,
   bool useGoogleFonts = true,
 }) {
@@ -71,6 +77,11 @@ Widget buildApp({
     repository: clinicalExamsRepository ?? ClinicalExamsApi(apiClient),
   );
 
+  final subscriptionStore = SubscriptionStore(
+    repository: subscriptionsRepository ?? SubscriptionsApi(apiClient),
+    launcher: linkLauncher ?? const UrlLinkLauncher(),
+  );
+
   // Al cerrar sesión no deben quedar datos del usuario anterior en memoria.
   iamStore.addListener(() {
     if (!iamStore.isAuthenticated) {
@@ -80,6 +91,7 @@ Widget buildApp({
       workspaceStore.clear();
       directoryStore.clear();
       clinicalExamsStore.clear();
+      subscriptionStore.clear();
     }
   });
 
@@ -96,6 +108,7 @@ Widget buildApp({
       ChangeNotifierProvider.value(value: workspaceStore),
       ChangeNotifierProvider.value(value: directoryStore),
       ChangeNotifierProvider.value(value: clinicalExamsStore),
+      ChangeNotifierProvider.value(value: subscriptionStore),
     ],
     child: PetCareHubApp(router: router, useGoogleFonts: useGoogleFonts),
   );

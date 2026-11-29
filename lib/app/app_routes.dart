@@ -23,6 +23,9 @@ class AppRoutes {
   static String patient(int petId) => '/patients/$petId';
   static String clinicalExam(int examId) => '/clinical-exams/$examId';
 
+  /// Subscriptions: plan y pago (dueño y admin de clínica).
+  static const plans = '/plans';
+
   // Clinical Attention: el dueño solo lee; el veterinario registra.
   static String petHistory(int petId) => '/pets/$petId/history';
   static String petConsultation(int petId, int consultationId) =>

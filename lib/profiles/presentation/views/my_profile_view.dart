@@ -306,6 +306,8 @@ class _AccountSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El vet agregado por la clínica no paga: el plan lo gestiona el titular.
+    final managesPlan = !(context.watch<IamStore>().session?.isClinicMember ?? true);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -315,6 +317,17 @@ class _AccountSection extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              if (managesPlan) ...[
+                ListTile(
+                  key: const Key('profile.plan'),
+                  leading: const Icon(Icons.workspace_premium_outlined, color: AppColors.navy),
+                  title: const Text('Mi plan'),
+                  subtitle: const Text('Planes, pago y renovación'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(AppRoutes.plans),
+                ),
+                const Divider(height: 1, color: AppColors.border),
+              ],
               ListTile(
                 leading: const Icon(Icons.lock_outline, color: AppColors.navy),
                 title: const Text('Cambiar contraseña'),

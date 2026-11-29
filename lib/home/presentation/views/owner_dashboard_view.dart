@@ -11,6 +11,7 @@ import '../../../profiles/domain/model/pet.dart';
 import '../../../profiles/presentation/widgets/pet_code_chip.dart';
 import '../../../profiles/presentation/widgets/pet_photo.dart';
 import '../../../shared/presentation/formatters.dart';
+import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
 import '../../../shared/presentation/theme/app_colors.dart';
 import '../../../shared/presentation/widgets/app_card.dart';
 import '../../../shared/presentation/widgets/empty_state.dart';
@@ -76,6 +77,9 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
                     : ProfileAvatar.initialsOf(owner.firstName, owner.lastName),
               ),
               const SizedBox(height: 24),
+              const PlanRequiredBanner(
+                message: 'Con un plan registras a tus mascotas y usas el asistente IA.',
+              ),
               ..._petsSection(petsStore),
               if (selected != null) ...[
                 const SizedBox(height: 16),
