@@ -15,10 +15,18 @@ import '../widgets/consultation_record.dart';
 /// Lee la consulta desde la historia de la mascota, que es el endpoint que la
 /// API abre al dueño.
 class ConsultationDetailView extends StatefulWidget {
-  const ConsultationDetailView({super.key, required this.petId, required this.consultationId});
+  const ConsultationDetailView({
+    super.key,
+    required this.petId,
+    required this.consultationId,
+    this.onAskAssistant,
+  });
 
   final int petId;
   final int consultationId;
+
+  /// Abre el asistente IA con esta consulta como contexto (lo conecta el router).
+  final VoidCallback? onAskAssistant;
 
   @override
   State<ConsultationDetailView> createState() => _ConsultationDetailViewState();
@@ -79,6 +87,16 @@ class _ConsultationDetailViewState extends State<ConsultationDetailView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(ClinicalFormatters.consultationTitle(widget.consultationId))),
       body: body,
+      floatingActionButton: widget.onAskAssistant != null && consultation != null && consultation.isClosed
+          ? FloatingActionButton.extended(
+              key: const Key('consultation.askAssistant'),
+              backgroundColor: AppColors.turquoise,
+              foregroundColor: AppColors.navy,
+              onPressed: widget.onAskAssistant,
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('Explicar con IA'),
+            )
+          : null,
     );
   }
 }

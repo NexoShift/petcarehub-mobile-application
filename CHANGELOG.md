@@ -3,6 +3,18 @@
 Todas las versiones de la app móvil de PetCare Hub. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.2.0] - 2026-11-27
+
+### Agregado
+- AI Assistance: chat del dueño con el asistente IA sobre su mascota (desde la ficha, el inicio o una consulta finalizada), con los créditos del mes a la vista.
+- Análisis de imagen con IA: el dueño analiza fotos de piel; el veterinario también radiografías y puede asociar el análisis a la consulta en curso. Hallazgos con porcentaje y recuadros, presentados como análisis orientativo.
+- Tratamientos y recetas de la mascota en una sola pantalla (acceso rápido del inicio).
+- Inicio de sesión y registro con Google (Android y web); la primera vez pregunta si la cuenta es de dueño o de clínica.
+- Publicación en Firebase: Hosting para la web y App Distribution para el APK, con scripts que exigen la configuración obligatoria.
+
+### Cambiado
+- Identificador de la app Android: `com.nexoshift.petcarehub`, nombre visible "PetCare Hub" y firma de release con `android/key.properties`.
+
 ## [1.1.0] - 2026-11-27
 
 ### Agregado

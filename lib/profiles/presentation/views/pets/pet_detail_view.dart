@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../clinical_attention/presentation/widgets/pet_consultations_section.dart';
 import '../../../../clinical_exams/presentation/widgets/pet_clinical_exams_section.dart';
+import '../../../../iam/application/iam_store.dart';
 import '../../../../medical_history/presentation/widgets/medical_history_section.dart';
 import '../../../../shared/domain/api_error.dart';
 import '../../../../shared/presentation/formatters.dart';
@@ -100,6 +101,7 @@ class _PetDetailViewState extends State<PetDetailView> {
   @override
   Widget build(BuildContext context) {
     final vetClinicId = widget.canEdit ? null : context.watch<ProfilesStore>().clinicId;
+    final isVeterinarian = context.watch<IamStore>().session?.isVeterinarian ?? false;
     return FutureBuilder<PetDetail>(
       future: _detail,
       builder: (context, snapshot) {
@@ -162,6 +164,30 @@ class _PetDetailViewState extends State<PetDetailView> {
                             const SizedBox(height: 16),
                           ],
                           _BiologicalRecord(pet: detail.pet),
+                          if (widget.canEdit && !detail.pet.isArchived) ...[
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              key: const Key('pet.assistant'),
+                              onPressed: () => context.push(AppRoutes.petAssistant(widget.petId)),
+                              icon: const Icon(Icons.auto_awesome),
+                              label: const Text('Preguntar al asistente IA'),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              key: const Key('pet.vision'),
+                              onPressed: () => context.push(AppRoutes.petVision(widget.petId)),
+                              icon: const Icon(Icons.center_focus_strong_outlined),
+                              label: const Text('Analizar una foto de la piel'),
+                            ),
+                          ] else if (!widget.canEdit && isVeterinarian) ...[
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              key: const Key('patient.vision'),
+                              onPressed: () => context.push(AppRoutes.patientVision(widget.petId)),
+                              icon: const Icon(Icons.center_focus_strong_outlined),
+                              label: const Text('Analizar imagen con IA'),
+                            ),
+                          ],
                           const SizedBox(height: 24),
                           _Clinics(clinics: detail.clinics, isOwner: widget.canEdit),
                           const SizedBox(height: 24),

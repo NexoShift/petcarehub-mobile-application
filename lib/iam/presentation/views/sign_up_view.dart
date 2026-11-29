@@ -17,6 +17,7 @@ import '../../domain/model/account_type.dart';
 import '../../domain/model/password_strength.dart';
 import '../auth_error_messages.dart';
 import '../widgets/account_type_card.dart';
+import '../widgets/google_sign_in_section.dart';
 import '../widgets/password_field.dart';
 import '../widgets/password_strength_bar.dart';
 
@@ -235,6 +236,15 @@ class _SignUpViewState extends State<SignUpView> {
                     label: 'Continuar al Perfil',
                     loading: _loading,
                     onPressed: _submit,
+                  ),
+                  GoogleSignInSection(
+                    key: ValueKey(_accountType),
+                    accountType: _accountType,
+                    canStart: () {
+                      if (_acceptedTerms) return true;
+                      setState(() => _termsError = true);
+                      return false;
+                    },
                   ),
                   const SizedBox(height: 16),
                   Wrap(

@@ -3,6 +3,10 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../ai_assistance/application/owner_assistant_store.dart';
+import '../ai_assistance/application/vision_analysis_store.dart';
+import '../ai_assistance/domain/repositories/ai_assistance_repository.dart';
+import '../ai_assistance/infrastructure/ai_assistance_api.dart';
 import '../clinical_attention/application/consultation_workspace_store.dart';
 import '../clinical_attention/application/consultations_store.dart';
 import '../clinical_attention/application/outbound_services/external_profiles_service.dart';
@@ -16,6 +20,7 @@ import '../clinical_exams/infrastructure/clinical_exams_api.dart';
 import '../iam/application/iam_store.dart';
 import '../iam/domain/repositories/auth_repository.dart';
 import '../iam/infrastructure/auth_api.dart';
+import '../iam/infrastructure/google/google_identity.dart';
 import '../iam/infrastructure/session_storage.dart';
 import '../medical_history/application/medical_history_store.dart';
 import '../medical_history/domain/repositories/medical_history_repository.dart';
@@ -52,9 +57,11 @@ Widget buildApp({
   ExternalProfilesService? externalProfilesService,
   ClinicalExamsRepository? clinicalExamsRepository,
   MedicalHistoryRepository? medicalHistoryRepository,
+  AiAssistanceRepository? aiAssistanceRepository,
   HistoryAccessRepository? historyAccessRepository,
   SubscriptionsRepository? subscriptionsRepository,
   LinkLauncher? linkLauncher,
+  GoogleIdentity? googleIdentity,
   ImagePickerService? imagePicker,
   bool useGoogleFonts = true,
 }) {
@@ -88,6 +95,9 @@ Widget buildApp({
   final historyAccessStore = HistoryAccessStore(
     repository: historyAccessRepository ?? HistoryAccessApi(apiClient),
   );
+  final aiRepo = aiAssistanceRepository ?? AiAssistanceApi(apiClient);
+  final ownerAssistantStore = OwnerAssistantStore(repository: aiRepo);
+  final visionAnalysisStore = VisionAnalysisStore(repository: aiRepo);
   final medicalHistoryStore = MedicalHistoryStore(
     repository: medicalHistoryRepository ?? MedicalHistoryApi(apiClient),
   );
@@ -108,13 +118,21 @@ Widget buildApp({
       subscriptionStore.clear();
       medicalHistoryStore.clear();
       historyAccessStore.clear();
+      ownerAssistantStore.clear();
+      visionAnalysisStore.clear();
     }
+  });
+
+  final google = googleIdentity ?? GoogleSignInIdentity();
+  iamStore.addListener(() {
+    if (!iamStore.isAuthenticated) google.signOut();
   });
 
   final GoRouter router = createRouter(iam: iamStore, profiles: profilesStore);
 
   return MultiProvider(
     providers: [
+      Provider<GoogleIdentity>.value(value: google),
       Provider<ImagePickerService>.value(value: imagePicker ?? DeviceImagePickerService()),
       ChangeNotifierProvider.value(value: iamStore),
       ChangeNotifierProvider.value(value: profilesStore),
@@ -127,6 +145,8 @@ Widget buildApp({
       ChangeNotifierProvider.value(value: subscriptionStore),
       ChangeNotifierProvider.value(value: medicalHistoryStore),
       ChangeNotifierProvider.value(value: historyAccessStore),
+      ChangeNotifierProvider.value(value: ownerAssistantStore),
+      ChangeNotifierProvider.value(value: visionAnalysisStore),
     ],
     child: PetCareHubApp(router: router, useGoogleFonts: useGoogleFonts),
   );
