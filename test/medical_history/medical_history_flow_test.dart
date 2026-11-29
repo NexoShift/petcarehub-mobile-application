@@ -38,6 +38,7 @@ void main() {
         consultationsRepository: FakeConsultationsRepository(),
         externalProfilesService: FakeExternalProfilesService(),
         clinicalExamsRepository: FakeClinicalExamsRepository(),
+        historyAccessRepository: FakeHistoryAccessRepository(),
         medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),
