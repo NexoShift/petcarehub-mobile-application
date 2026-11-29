@@ -1,3 +1,4 @@
+import '../model/ai_credits.dart';
 import '../model/checkout_session.dart';
 import '../model/plan.dart';
 import '../model/subscriber_type.dart';
@@ -21,4 +22,7 @@ abstract interface class SubscriptionsRepository {
 
   /// PATCH /accounts/{id}/subscription: programa (true) o revierte (false) la cancelación.
   Future<void> setCancelAtPeriodEnd({required int accountId, required bool cancel});
+
+  /// GET /accounts/{id}/subscription/ai-credits (403 sin plan activo).
+  Future<AiCredits> getAiCredits(int accountId);
 }

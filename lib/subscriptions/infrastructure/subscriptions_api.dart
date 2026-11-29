@@ -1,5 +1,6 @@
 import '../../shared/domain/api_error.dart';
 import '../../shared/infrastructure/api_client.dart';
+import '../domain/model/ai_credits.dart';
 import '../domain/model/checkout_session.dart';
 import '../domain/model/plan.dart';
 import '../domain/model/subscriber_type.dart';
@@ -42,6 +43,11 @@ class SubscriptionsApi implements SubscriptionsRepository {
     final json = await _client.post('${_account(accountId)}/subscription/checkout-sessions');
     return SubscriptionAssemblers.checkoutSession(json as Map<String, dynamic>);
   }
+
+  @override
+  Future<AiCredits> getAiCredits(int accountId) async => SubscriptionAssemblers.aiCredits(
+        await _client.get('${_account(accountId)}/subscription/ai-credits') as Map<String, dynamic>,
+      );
 
   @override
   Future<void> setCancelAtPeriodEnd({required int accountId, required bool cancel}) =>

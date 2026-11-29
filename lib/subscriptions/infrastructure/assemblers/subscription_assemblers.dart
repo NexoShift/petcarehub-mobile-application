@@ -1,3 +1,4 @@
+import '../../domain/model/ai_credits.dart';
 import '../../domain/model/checkout_session.dart';
 import '../../domain/model/plan.dart';
 import '../../domain/model/subscriber_type.dart';
@@ -43,6 +44,22 @@ class SubscriptionAssemblers {
         currentPeriodEnd: _instant(json['currentPeriodEnd']),
         cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
       );
+
+  static AiCredits aiCredits(Map<String, dynamic> json) => AiCredits(
+        computerVision: _balance(json['computerVision']),
+        llm: _balance(json['llm']),
+        periodEnd: _instant(json['periodEnd']),
+      );
+
+  static CreditBalance _balance(dynamic json) {
+    final map = json as Map<String, dynamic>? ?? const {};
+    return CreditBalance(
+      limit: _int(map['limit']) ?? 0,
+      reserved: _int(map['reserved']) ?? 0,
+      consumed: _int(map['consumed']) ?? 0,
+      available: _int(map['available']) ?? 0,
+    );
+  }
 
   static CheckoutSession checkoutSession(Map<String, dynamic> json) => CheckoutSession(
         subscriptionId: _id(json['subscriptionId']),

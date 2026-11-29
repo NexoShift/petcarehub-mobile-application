@@ -117,6 +117,26 @@ void main() {
     await api.setCancelAtPeriodEnd(accountId: 10, cancel: true);
   });
 
+  test('lee los créditos de IA del periodo', () async {
+    final api = apiWith((request) async {
+      expect(request.url.path, '/api/v1/accounts/10/subscription/ai-credits');
+      return http.Response(
+        jsonEncode({
+          'subscriptionId': 3,
+          'accountId': 10,
+          'periodStart': '2026-11-01T00:00:00Z',
+          'periodEnd': '2026-12-01T00:00:00Z',
+          'computerVision': {'limit': 20, 'reserved': 1, 'consumed': 4, 'available': 15},
+          'llm': {'limit': 50, 'reserved': 0, 'consumed': 50, 'available': 0},
+        }),
+        200,
+      );
+    });
+    final credits = await api.getAiCredits(10);
+    expect(credits.computerVision.available, 15);
+    expect(credits.llm.isExhausted, isTrue);
+  });
+
   test('otros errores llegan como ApiError', () async {
     final api = apiWith((_) async =>
         http.Response(jsonEncode({'status': 503, 'message': 'Checkout is temporarily unavailable'}), 503));

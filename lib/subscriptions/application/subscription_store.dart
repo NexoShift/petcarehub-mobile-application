@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../shared/domain/api_error.dart';
 import '../../shared/infrastructure/link_launcher.dart';
+import '../domain/model/ai_credits.dart';
 import '../domain/model/plan.dart';
 import '../domain/model/subscriber_type.dart';
 import '../domain/model/subscription.dart';
@@ -31,6 +32,7 @@ class SubscriptionStore extends ChangeNotifier {
   int? _checkoutPlanId;
   bool _updatingRenewal = false;
   int? _accountId;
+  AiCredits? _credits;
 
   SubscriptionLoadStatus get status => _status;
   List<Plan> get plans => _plans;
@@ -42,6 +44,20 @@ class SubscriptionStore extends ChangeNotifier {
   bool get updatingRenewal => _updatingRenewal;
 
   bool get isLoaded => _status == SubscriptionLoadStatus.loaded;
+
+  /// Créditos de IA del periodo; null si aún no se leen o no hay plan activo.
+  AiCredits? get credits => _credits;
+
+  /// Lee los créditos de IA. Sin plan activo el backend responde 403: quedan en null.
+  Future<AiCredits?> loadCredits(int accountId) async {
+    try {
+      _credits = await _repository.getAiCredits(accountId);
+    } on ApiError {
+      _credits = null;
+    }
+    notifyListeners();
+    return _credits;
+  }
 
   /// Igual que el backend: ACTIVE y dentro del periodo pagado.
   bool get hasActivePlan => _subscription?.isActiveAt(_clock()) ?? false;
@@ -139,6 +155,7 @@ class SubscriptionStore extends ChangeNotifier {
     _checkoutPlanId = null;
     _updatingRenewal = false;
     _accountId = null;
+    _credits = null;
     notifyListeners();
   }
 }
