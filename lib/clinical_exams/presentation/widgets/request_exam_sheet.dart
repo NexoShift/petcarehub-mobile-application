@@ -64,6 +64,10 @@ class _RequestExamSheetState extends State<_RequestExamSheet> {
       setState(() => _error = 'Elige la consulta y el tipo de examen.');
       return;
     }
+    if (_indication.text.trim().isEmpty) {
+      setState(() => _error = 'Escribe la indicación: qué se busca con el examen.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -80,7 +84,11 @@ class _RequestExamSheetState extends State<_RequestExamSheet> {
       ).showSnackBar(SnackBar(content: Text('Examen de ${_type!.label.toLowerCase()} solicitado')));
       Navigator.pop(context);
     } on ApiError catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() => _error = error.status == 400
+            ? 'Revisa la indicación: es obligatoria y tiene hasta ${ClinicalExam.maxIndication} caracteres.'
+            : error.message);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -166,8 +174,8 @@ class _RequestExamSheetState extends State<_RequestExamSheet> {
                   ),
                   const SizedBox(height: 16),
                   LabeledField(
-                    label: 'Indicación',
-                    hint: 'Opcional',
+                    label: 'Indicación *',
+                    hint: 'Qué se busca con el examen',
                     child: TextField(
                       key: const Key('exam.indication'),
                       controller: _indication,

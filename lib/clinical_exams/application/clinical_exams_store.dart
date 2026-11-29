@@ -52,7 +52,7 @@ class ClinicalExamsStore extends ChangeNotifier {
   Future<ClinicalExam> request({
     required int consultationId,
     required ExamType type,
-    String? indication,
+    required String indication,
   }) async => _store(
     await _repository.request(consultationId: consultationId, type: type, indication: indication),
   );

@@ -97,7 +97,7 @@ class FakeClinicalExamsRepository implements ClinicalExamsRepository {
   Future<ClinicalExam> request({
     required int consultationId,
     required ExamType type,
-    String? indication,
+    required String indication,
   }) async {
     calls.add('request');
     final petId = openConsultations.entries

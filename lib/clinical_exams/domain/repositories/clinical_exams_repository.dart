@@ -14,10 +14,12 @@ abstract interface class ClinicalExamsRepository {
 
   Future<List<OpenConsultation>> getOpenConsultations(int petId);
 
+  /// La [indication] (qué se busca con el examen) es obligatoria desde el
+  /// backend 2.1.0: sin ella responde 400.
   Future<ClinicalExam> request({
     required int consultationId,
     required ExamType type,
-    String? indication,
+    required String indication,
   });
 
   Future<ClinicalExam> start(int examId);
