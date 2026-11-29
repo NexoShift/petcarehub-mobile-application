@@ -54,6 +54,14 @@ class PetsApi implements PetsRepository {
   }
 
   @override
+  Future<Pet> archivePet(int petId) async =>
+      ProfileAssemblers.pet(await _client.put('/pets/$petId/archive') as Map<String, dynamic>);
+
+  @override
+  Future<Pet> restorePet(int petId) async =>
+      ProfileAssemblers.pet(await _client.put('/pets/$petId/restore') as Map<String, dynamic>);
+
+  @override
   Future<Pet> updatePetImage({required int petId, required PickedImage image}) async {
     final json = await _client.putMultipart('/pets/$petId/image', files: {'image': image});
     return ProfileAssemblers.pet(json as Map<String, dynamic>);

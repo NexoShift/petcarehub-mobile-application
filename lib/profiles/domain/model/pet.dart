@@ -1,4 +1,5 @@
 import 'pet_sex.dart';
+import 'pet_status.dart';
 import 'species.dart';
 
 /// Mascota (PetResource). `petCode` es el código que el dueño comparte con la
@@ -14,6 +15,8 @@ class Pet {
     this.birthDate,
     this.sex,
     this.profileImageUrl,
+    this.status = PetStatus.active,
+    this.archivedAt,
   });
 
   final int id;
@@ -25,6 +28,10 @@ class Pet {
   final DateTime? birthDate;
   final PetSex? sex;
   final String? profileImageUrl;
+  final PetStatus status;
+  final DateTime? archivedAt;
+
+  bool get isArchived => status == PetStatus.archived;
 
   /// "Canino • Golden Retriever"
   String get speciesAndBreed =>
