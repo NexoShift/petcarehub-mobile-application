@@ -12,6 +12,7 @@ import '../../application/vision_analysis_store.dart';
 import '../../domain/model/vision_analysis.dart';
 import '../ai_error_messages.dart';
 import '../widgets/vision_analysis_card.dart';
+import 'vision_camera_view.dart';
 
 /// Análisis de imagen con IA de una mascota: tomar o elegir la foto, ver los
 /// hallazgos y los análisis anteriores.
@@ -182,7 +183,15 @@ class _VisionAnalysesViewState extends State<VisionAnalysesView> {
                         Expanded(
                           child: FilledButton.icon(
                             key: const Key('vision.camera'),
-                            onPressed: noCredits ? null : () => _analyze(ImageSourceOption.camera),
+                            onPressed: noCredits
+                                ? null
+                                : () => openVisionCamera(
+                                      context,
+                                      petId: widget.petId,
+                                      imageTypes: widget.imageTypes,
+                                      initialType: _type,
+                                      consultationId: widget.consultationId,
+                                    ),
                             icon: const Icon(Icons.photo_camera_outlined),
                             label: const Text('Tomar foto'),
                           ),

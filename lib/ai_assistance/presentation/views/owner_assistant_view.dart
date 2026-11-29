@@ -13,9 +13,17 @@ import '../widgets/chat_bubble.dart';
 
 /// Chat del dueño con el asistente IA sobre su mascota (solo responde sobre ella).
 class OwnerAssistantView extends StatefulWidget {
-  const OwnerAssistantView({super.key, required this.petId, this.consultationId});
+  const OwnerAssistantView({
+    super.key,
+    required this.petId,
+    this.consultationId,
+    this.embedded = false,
+  });
 
   final int petId;
+
+  /// Dentro de la pestaña "Asistente IA": sin barra propia (la pone la pestaña).
+  final bool embedded;
 
   /// Si viene de una consulta, la pregunta se hace con esa consulta como contexto.
   final int? consultationId;
@@ -116,30 +124,34 @@ class _OwnerAssistantViewState extends State<OwnerAssistantView> {
       );
     }
 
+    final credits = llm == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              exhausted
+                  ? 'Ya usaste las preguntas de este mes'
+                  : 'Te quedan ${llm.available} de ${llm.limit} preguntas este mes',
+              key: const Key('assistant.credits'),
+              style: text.bodySmall?.copyWith(
+                color: exhausted ? AppColors.danger : AppColors.textMuted,
+              ),
+            ),
+          );
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Asistente IA'),
-        bottom: llm == null
-            ? null
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(28),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    exhausted
-                        ? 'Ya usaste las preguntas de este mes'
-                        : 'Te quedan ${llm.available} de ${llm.limit} preguntas este mes',
-                    key: const Key('assistant.credits'),
-                    style: text.bodySmall?.copyWith(
-                      color: exhausted ? AppColors.danger : AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('Asistente IA'),
+              bottom: credits == null
+                  ? null
+                  : PreferredSize(preferredSize: const Size.fromHeight(28), child: credits),
+            ),
       body: Column(
         children: [
+          if (widget.embedded && credits != null) credits,
           if (widget.consultationId != null)
             Container(
               width: double.infinity,

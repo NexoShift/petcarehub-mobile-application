@@ -13,8 +13,22 @@ class AppRoutes {
   // Pestañas de la barra inferior.
   static const home = '/home';
   static const pets = '/pets';
-  static const profile = '/profile';
   static const consultations = '/consultations';
+
+  /// Dueño: chat con el asistente IA (elige la mascota arriba).
+  static const assistant = '/assistant';
+
+  /// Dueño y admin de clínica: la pestaña "Mi plan".
+  static const myPlan = '/my-plan';
+
+  /// Veterinario y clínica: directorio de pacientes.
+  static const patients = '/patients';
+
+  /// Veterinario: análisis visual con IA (elige el paciente).
+  static const vision = '/vision';
+
+  /// Se abre desde el avatar de arriba a la derecha (ya no es una pestaña).
+  static const profile = '/profile';
 
   // Pantallas completas (sin barra inferior).
   static const newPet = '/pets/new';

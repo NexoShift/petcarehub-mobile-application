@@ -9,6 +9,9 @@ abstract interface class ProfilesRepository {
   /// null si el usuario aún no completó su perfil (la API responde 404).
   Future<PetOwner?> findPetOwnerByUserId(int userId);
 
+  /// Datos de contacto del dueño de un paciente (para el veterinario).
+  Future<PetOwner> getPetOwner(int petOwnerId);
+
   Future<PetOwner> createPetOwner({
     required int userId,
     required String email,

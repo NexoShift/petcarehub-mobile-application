@@ -13,11 +13,23 @@ class Formatters {
   }
 
   /// 12 sep 2026, 10:45
-  static String dateTime(DateTime value) {
+  static String dateTime(DateTime value) => '${date(value)}, ${time(value)}';
+
+  /// "1 paciente registrado", "3 pacientes registrados".
+  static String count(int value, String singular, String plural) => '$value ${value == 1 ? singular : plural}';
+
+  /// 10:45
+  static String time(DateTime value) {
     final local = value.toLocal();
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
-    return '${date(value)}, $hour:$minute';
+    return '$hour:$minute';
+  }
+
+  /// "12.1 kg", "28 kg".
+  static String weight(double kg) {
+    final fixed = kg.toStringAsFixed(1);
+    return '${fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed} kg';
   }
 
   /// "3 años", "1 año", "5 meses", "Menos de 1 mes".

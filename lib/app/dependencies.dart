@@ -27,6 +27,7 @@ import '../medical_history/domain/repositories/medical_history_repository.dart';
 import '../medical_history/infrastructure/medical_history_api.dart';
 import '../profiles/application/clinic_patients_store.dart';
 import '../profiles/application/history_access_store.dart';
+import '../profiles/application/pet_owner_contacts_store.dart';
 import '../profiles/application/pets_store.dart';
 import '../profiles/application/profiles_store.dart';
 import '../profiles/domain/repositories/history_access_repository.dart';
@@ -37,6 +38,7 @@ import '../profiles/infrastructure/pets_api.dart';
 import '../profiles/infrastructure/profiles_api.dart';
 import '../shared/infrastructure/api_client.dart';
 import '../shared/infrastructure/image_picker_service.dart';
+import '../shared/infrastructure/live_camera.dart';
 import '../shared/infrastructure/link_launcher.dart';
 import '../subscriptions/application/subscription_store.dart';
 import '../subscriptions/domain/repositories/subscriptions_repository.dart';
@@ -63,6 +65,7 @@ Widget buildApp({
   LinkLauncher? linkLauncher,
   GoogleIdentity? googleIdentity,
   ImagePickerService? imagePicker,
+  LiveCameraFactory? liveCamera,
   bool useGoogleFonts = true,
 }) {
   final sessionStorage = storage ?? SessionStorage();
@@ -77,6 +80,7 @@ Widget buildApp({
   final petsRepo = petsRepository ?? PetsApi(apiClient);
   final petsStore = PetsStore(repository: petsRepo);
   final patientsStore = ClinicPatientsStore(repository: petsRepo);
+  final ownerContactsStore = PetOwnerContactsStore(repository: profilesRepo);
   final consultationsRepo = consultationsRepository ?? ConsultationsApi(apiClient);
   final consultationsStore = ConsultationsStore(repository: consultationsRepo);
   final workspaceStore = ConsultationWorkspaceStore(
@@ -101,9 +105,10 @@ Widget buildApp({
   final medicalHistoryStore = MedicalHistoryStore(
     repository: medicalHistoryRepository ?? MedicalHistoryApi(apiClient),
   );
+  final launcher = linkLauncher ?? const UrlLinkLauncher();
   final subscriptionStore = SubscriptionStore(
     repository: subscriptionsRepository ?? SubscriptionsApi(apiClient),
-    launcher: linkLauncher ?? const UrlLinkLauncher(),
+    launcher: launcher,
   );
 
   // Al cerrar sesión no deben quedar datos del usuario anterior en memoria.
@@ -111,6 +116,7 @@ Widget buildApp({
     if (!iamStore.isAuthenticated) {
       petsStore.clear();
       patientsStore.clear();
+      ownerContactsStore.clear();
       consultationsStore.clear();
       workspaceStore.clear();
       directoryStore.clear();
@@ -133,11 +139,16 @@ Widget buildApp({
   return MultiProvider(
     providers: [
       Provider<GoogleIdentity>.value(value: google),
+      // Enlaces externos (Stripe y llamar al dueño desde la tarjeta del paciente).
+      Provider<LinkLauncher>.value(value: launcher),
       Provider<ImagePickerService>.value(value: imagePicker ?? DeviceImagePickerService()),
+      // Cámara en vivo del análisis visual (una nueva por pantalla).
+      Provider<LiveCameraFactory>.value(value: liveCamera ?? DeviceLiveCamera.new),
       ChangeNotifierProvider.value(value: iamStore),
       ChangeNotifierProvider.value(value: profilesStore),
       ChangeNotifierProvider.value(value: petsStore),
       ChangeNotifierProvider.value(value: patientsStore),
+      ChangeNotifierProvider.value(value: ownerContactsStore),
       ChangeNotifierProvider.value(value: consultationsStore),
       ChangeNotifierProvider.value(value: workspaceStore),
       ChangeNotifierProvider.value(value: directoryStore),

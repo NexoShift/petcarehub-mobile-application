@@ -188,8 +188,11 @@ void main() {
     await tester.enterText(find.byKey(const Key('clinic.name')), 'Clínica VetSur');
     await tapAndSettle(tester, find.byKey(const Key('clinic.submit')));
 
-    // El admin llega al directorio de pacientes (MM-13) de su clínica.
+    // El admin (también veterinario) llega al inicio de su clínica y en
+    // "Pacientes" ve el directorio (MM-13).
     expect(find.text('Clínica VetSur'), findsOneWidget);
+    expect(find.byKey(const Key('vetHome.empty')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const Key('tab.5')));
     expect(find.text('Aún no tienes pacientes'), findsOneWidget);
   });
 
@@ -205,7 +208,7 @@ void main() {
 
     expect(find.text('¡Hola, Roberto!'), findsOneWidget);
 
-    await tapAndSettle(tester, find.text('Perfil'));
+    await tapAndSettle(tester, find.byKey(const Key('profile.open')));
     await tapAndSettle(tester, find.text('Cerrar sesión'));
     expect(find.text('Comenzar'), findsOneWidget);
   });
