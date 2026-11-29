@@ -89,6 +89,8 @@ class _RegisterPatientSheetState extends State<_RegisterPatientSheet> {
     } on ApiError catch (error) {
       if (mounted) {
         setState(() => _error = switch (error.status) {
+              409 when error.message.toLowerCase().contains('archived') =>
+                'El dueño archivó esta mascota. Pídele que la restaure desde su app.',
               409 => 'Esta mascota ya es paciente de tu clínica.',
               // El backend compara el código con el de la mascota (consentimiento del dueño).
               403 => 'El código no coincide con esta mascota. Pídeselo de nuevo al dueño.',

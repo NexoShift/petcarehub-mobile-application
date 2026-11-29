@@ -72,6 +72,30 @@ void main() {
     );
   });
 
+  test('archivar y restaurar usan PUT y leen el estado (sin estado = activa)', () async {
+    final paths = <String>[];
+    final api = apiWith((request) async {
+      expect(request.method, 'PUT');
+      paths.add(request.url.path);
+      final archived = request.url.path.endsWith('archive');
+      return http.Response(
+        jsonEncode({
+          ...petJson,
+          if (archived) 'status': 'ARCHIVED',
+          if (archived) 'archivedAt': '2026-11-27T15:00:00Z',
+        }),
+        200,
+      );
+    });
+
+    final archived = await api.archivePet(4);
+    expect(archived.isArchived, isTrue);
+    expect(archived.archivedAt, isNotNull);
+    final restored = await api.restorePet(4);
+    expect(restored.isArchived, isFalse);
+    expect(paths, ['/api/v1/pets/4/archive', '/api/v1/pets/4/restore']);
+  });
+
   test('buscar por código: 404 o 400 devuelven null', () async {
     for (final status in [404, 400]) {
       final api = apiWith((request) async {

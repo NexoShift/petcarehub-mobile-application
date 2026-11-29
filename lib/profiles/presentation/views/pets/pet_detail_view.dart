@@ -13,6 +13,7 @@ import '../../../../shared/presentation/widgets/empty_state.dart';
 import '../../../../shared/presentation/widgets/info_tile.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/status_chip.dart';
+import '../../../../subscriptions/presentation/subscription_error_messages.dart';
 import '../../../application/pets_store.dart';
 import '../../../domain/model/clinic.dart';
 import '../../../domain/model/pet.dart';
@@ -41,7 +42,57 @@ class _PetDetailViewState extends State<PetDetailView> {
     _detail = context.read<PetsStore>().fetchDetail(widget.petId);
   }
 
-  void _reload() => setState(() => _detail = context.read<PetsStore>().fetchDetail(widget.petId));
+  void _reload() {
+    // Cuerpo con llaves: setState no debe devolver el Future.
+    setState(() {
+      _detail = context.read<PetsStore>().fetchDetail(widget.petId);
+    });
+  }
+
+  bool _changingStatus = false;
+
+  Future<void> _archive(Pet pet) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('¿Archivar a ${pet.name}?'),
+        content: const Text(
+          'Su historia clínica se conserva y deja de contar para tu plan. '
+          'Mientras esté archivada no se podrá editar ni atender en una clínica.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Volver')),
+          TextButton(
+            key: const Key('pet.archive.confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Archivar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _changeStatus(() => context.read<PetsStore>().archive(pet.id), '${pet.name} se archivó.');
+  }
+
+  Future<void> _restore(Pet pet) =>
+      _changeStatus(() => context.read<PetsStore>().restore(pet.id), '${pet.name} está activa otra vez.');
+
+  Future<void> _changeStatus(Future<Pet> Function() action, String done) async {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    setState(() => _changingStatus = true);
+    try {
+      await action();
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+      _reload();
+    } on ApiError catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(planRestrictionMessage(error) ?? error.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _changingStatus = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +105,7 @@ class _PetDetailViewState extends State<PetDetailView> {
           appBar: AppBar(
             title: const Text('Perfil de mascota'),
             actions: [
-              if (widget.canEdit && detail != null)
+              if (widget.canEdit && detail != null && !detail.pet.isArchived) ...[
                 IconButton(
                   tooltip: 'Editar',
                   icon: const Icon(Icons.edit_outlined),
@@ -63,6 +114,19 @@ class _PetDetailViewState extends State<PetDetailView> {
                     if (mounted) _reload();
                   },
                 ),
+                PopupMenuButton<void>(
+                  key: const Key('pet.menu'),
+                  tooltip: 'Más opciones',
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      key: const Key('pet.archive'),
+                      enabled: !_changingStatus,
+                      onTap: () => _archive(detail.pet),
+                      child: const Text('Archivar mascota'),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
           body: switch (snapshot) {
@@ -85,6 +149,14 @@ class _PetDetailViewState extends State<PetDetailView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (detail.pet.isArchived) ...[
+                            _ArchivedBanner(
+                              pet: detail.pet,
+                              loading: _changingStatus,
+                              onRestore: widget.canEdit ? () => _restore(detail.pet) : null,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           _BiologicalRecord(pet: detail.pet),
                           const SizedBox(height: 24),
                           _Clinics(clinics: detail.clinics, isOwner: widget.canEdit),
@@ -172,6 +244,43 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           PetCodeChip(petCode: pet.petCode),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aviso de mascota archivada; el dueño puede restaurarla.
+class _ArchivedBanner extends StatelessWidget {
+  const _ArchivedBanner({required this.pet, required this.loading, this.onRestore});
+
+  final Pet pet;
+  final bool loading;
+  final VoidCallback? onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final since = pet.archivedAt == null ? '' : ' el ${Formatters.date(pet.archivedAt!)}';
+    return AppCard(
+      key: const Key('pet.archivedBanner'),
+      color: AppColors.field,
+      child: Row(
+        children: [
+          const Icon(Icons.inventory_2_outlined, color: AppColors.textMuted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              onRestore == null
+                  ? 'El dueño archivó esta mascota$since: no se le pueden abrir consultas.'
+                  : 'Archivada$since. Su historia se conserva y no cuenta para tu plan.',
+            ),
+          ),
+          if (onRestore != null)
+            TextButton(
+              key: const Key('pet.restore'),
+              onPressed: loading ? null : onRestore,
+              child: const Text('Restaurar'),
+            ),
         ],
       ),
     );

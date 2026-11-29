@@ -16,6 +16,12 @@ abstract interface class PetsRepository {
 
   Future<Pet> updatePetImage({required int petId, required PickedImage image});
 
+  /// PUT /pets/{id}/archive: se conserva su historia y libera un cupo del plan.
+  Future<Pet> archivePet(int petId);
+
+  /// PUT /pets/{id}/restore: vuelve a contar para el plan (403 sin plan, 409 sin cupo).
+  Future<Pet> restorePet(int petId);
+
   /// Clínicas donde la mascota está registrada como paciente.
   Future<List<Clinic>> getPetClinics(int petId);
 

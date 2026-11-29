@@ -3,6 +3,7 @@ import '../../domain/model/person_sex.dart';
 import '../../domain/model/pet.dart';
 import '../../domain/model/pet_owner.dart';
 import '../../domain/model/pet_sex.dart';
+import '../../domain/model/pet_status.dart';
 import '../../domain/model/species.dart';
 import '../../domain/model/veterinarian.dart';
 
@@ -62,6 +63,8 @@ class ProfileAssemblers {
       birthDate: birthDate == null ? null : DateTime.tryParse(birthDate),
       sex: PetSex.fromApi(json['sex'] as String?),
       profileImageUrl: json['profileImageUrl'] as String?,
+      status: PetStatus.fromApi(json['status'] as String?),
+      archivedAt: json['archivedAt'] == null ? null : DateTime.tryParse(json['archivedAt'] as String),
     );
   }
 

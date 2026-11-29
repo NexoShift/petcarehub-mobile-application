@@ -8,6 +8,7 @@ import 'package:petcare_mobile_application/profiles/domain/model/person_sex.dart
 import 'package:petcare_mobile_application/profiles/domain/model/pet.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/pet_draft.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/pet_owner.dart';
+import 'package:petcare_mobile_application/profiles/domain/model/pet_status.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/species.dart';
 import 'package:petcare_mobile_application/profiles/domain/model/veterinarian.dart';
 import 'package:petcare_mobile_application/profiles/domain/repositories/pets_repository.dart';
@@ -77,6 +78,7 @@ Pet pet({
   String name = 'Max',
   Species species = Species.dog,
   String code = 'PET-ABCDEFGH',
+  PetStatus status = PetStatus.active,
 }) =>
     Pet(
       id: id,
@@ -86,6 +88,7 @@ Pet pet({
       species: species,
       breed: species == Species.dog ? 'Golden Retriever' : null,
       birthDate: DateTime(2023, 1, 15),
+      status: status,
     );
 
 PickedImage fakeImage({String mimeType = 'image/jpeg', int size = 10}) => PickedImage(
@@ -323,6 +326,33 @@ class FakePetsRepository implements PetsRepository {
       sex: draft.sex,
     );
   }
+
+  /// Mascotas archivadas en memoria (el backend 2.1.0 las marca ARCHIVED).
+  @override
+  Future<Pet> archivePet(int petId) async {
+    _throwIfQueued();
+    return pets[petId] = _withStatus(pets[petId]!, PetStatus.archived);
+  }
+
+  @override
+  Future<Pet> restorePet(int petId) async {
+    _throwIfQueued();
+    return pets[petId] = _withStatus(pets[petId]!, PetStatus.active);
+  }
+
+  static Pet _withStatus(Pet p, PetStatus status) => Pet(
+        id: p.id,
+        ownerId: p.ownerId,
+        petCode: p.petCode,
+        name: p.name,
+        species: p.species,
+        breed: p.breed,
+        birthDate: p.birthDate,
+        sex: p.sex,
+        profileImageUrl: p.profileImageUrl,
+        status: status,
+        archivedAt: status == PetStatus.archived ? DateTime(2026, 11, 27) : null,
+      );
 
   @override
   Future<Pet> updatePet({required int petId, required PetDraft draft}) async {

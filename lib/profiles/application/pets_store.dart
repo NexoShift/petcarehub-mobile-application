@@ -25,11 +25,18 @@ class PetsStore extends ChangeNotifier {
 
   LoadStatus get status => _status;
   List<Pet> get pets => _pets;
+
+  /// Las que se muestran en el inicio y cuentan para el plan.
+  List<Pet> get activePets => _pets.where((p) => !p.isArchived).toList();
+
+  List<Pet> get archivedPets => _pets.where((p) => p.isArchived).toList();
   String? get error => _error;
 
   /// La mascota destacada en el dashboard (la primera si no eligió otra).
-  Pet? get selectedPet =>
-      _pets.where((p) => p.id == _selectedPetId).firstOrNull ?? _pets.firstOrNull;
+  Pet? get selectedPet {
+    final active = activePets;
+    return active.where((p) => p.id == _selectedPetId).firstOrNull ?? active.firstOrNull;
+  }
 
   Pet? byId(int petId) => _pets.where((p) => p.id == petId).firstOrNull;
 
@@ -66,6 +73,18 @@ class PetsStore extends ChangeNotifier {
   Future<Pet> update({required int petId, required PetDraft draft, PickedImage? image}) async {
     var pet = await _repository.updatePet(petId: petId, draft: draft);
     if (image != null) pet = await _repository.updatePetImage(petId: petId, image: image);
+    _replace(pet);
+    return pet;
+  }
+
+  Future<Pet> archive(int petId) async {
+    final pet = await _repository.archivePet(petId);
+    _replace(pet);
+    return pet;
+  }
+
+  Future<Pet> restore(int petId) async {
+    final pet = await _repository.restorePet(petId);
     _replace(pet);
     return pet;
   }
