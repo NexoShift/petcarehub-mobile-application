@@ -209,6 +209,7 @@ void main() {
     expect(find.text('¡Hola, Roberto!'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const Key('profile.open')));
+    await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
     await tapAndSettle(tester, find.text('Cerrar sesión'));
     expect(find.text('Comenzar'), findsOneWidget);
   });
