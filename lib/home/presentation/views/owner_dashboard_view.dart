@@ -409,10 +409,11 @@ class _QuickActions extends StatelessWidget {
         highlighted: true,
         onTap: pet == null ? null : () => context.push(AppRoutes.petAssistant(pet!.id)),
       ),
-      const QuickActionCard(
+      QuickActionCard(
         icon: Icons.center_focus_strong_outlined,
         title: 'Análisis visual',
         subtitle: 'Triaje orientativo',
+        onTap: pet == null ? null : () => context.push(AppRoutes.petVision(pet!.id)),
       ),
     ];
     return LayoutBuilder(

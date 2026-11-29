@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../ai_assistance/application/owner_assistant_store.dart';
+import '../ai_assistance/application/vision_analysis_store.dart';
 import '../ai_assistance/domain/repositories/ai_assistance_repository.dart';
 import '../ai_assistance/infrastructure/ai_assistance_api.dart';
 import '../clinical_attention/application/consultation_workspace_store.dart';
@@ -94,6 +95,7 @@ Widget buildApp({
   );
   final aiRepo = aiAssistanceRepository ?? AiAssistanceApi(apiClient);
   final ownerAssistantStore = OwnerAssistantStore(repository: aiRepo);
+  final visionAnalysisStore = VisionAnalysisStore(repository: aiRepo);
   final medicalHistoryStore = MedicalHistoryStore(
     repository: medicalHistoryRepository ?? MedicalHistoryApi(apiClient),
   );
@@ -115,6 +117,7 @@ Widget buildApp({
       medicalHistoryStore.clear();
       historyAccessStore.clear();
       ownerAssistantStore.clear();
+      visionAnalysisStore.clear();
     }
   });
 
@@ -135,6 +138,7 @@ Widget buildApp({
       ChangeNotifierProvider.value(value: medicalHistoryStore),
       ChangeNotifierProvider.value(value: historyAccessStore),
       ChangeNotifierProvider.value(value: ownerAssistantStore),
+      ChangeNotifierProvider.value(value: visionAnalysisStore),
     ],
     child: PetCareHubApp(router: router, useGoogleFonts: useGoogleFonts),
   );

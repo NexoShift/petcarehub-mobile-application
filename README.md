@@ -19,7 +19,7 @@ PetCare Hub Mobile Application is the Flutter app of PetCare Hub for **pet owner
 
 ---
 
-## Features (v1.0.0)
+## Features (v1.1.0)
 
 | Bounded context | Pet owner | Veterinarian |
 |---|---|---|
@@ -28,6 +28,7 @@ PetCare Hub Mobile Application is the Flutter app of PetCare Hub for **pet owner
 | Subscriptions | Plans, payment with Stripe Checkout, cancel or resume renewal | (the clinic admin pays the clinic plan) |
 | Clinical Attention | Clinical history and read-only consultation detail with treatments and prescriptions | Consultation by phases (anamnesis, assessment, findings, diagnosis, treatments, prescriptions, completion) |
 | Clinical Exams | Exams and validated results | Request exams (indication required), upload photos, register and validate results |
+| Medical History | Allergies, vaccinations and timeline; grants a clinic access to the full history for 1 to 72 hours and revokes it | Records allergies and vaccinations; sees whether the owner granted access |
 
 ---
 
@@ -51,6 +52,7 @@ lib/
 ├── subscriptions/       # Plans, subscription and Stripe Checkout
 ├── clinical_attention/  # Consultations, treatments and prescriptions
 ├── clinical_exams/      # Exam requests, results and files
+├── medical_history/     # Allergies, vaccinations and timeline
 ├── home/                # Owner and veterinarian dashboards
 └── shared/              # ApiClient, environment, theme and common widgets
 ```
