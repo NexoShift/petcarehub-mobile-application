@@ -82,12 +82,12 @@ void main() {
     }
   });
 
-  test('registrar paciente envía el petId', () async {
+  test('registrar paciente envía el petId y el petCode normalizado', () async {
     final api = apiWith((request) async {
       expect(request.url.path, '/api/v1/clinics/5/patients');
-      expect(jsonDecode(request.body), {'petId': 4});
+      expect(jsonDecode(request.body), {'petId': 4, 'petCode': 'PET-ABCDEFGH'});
       return http.Response('{}', 201);
     });
-    await api.registerClinicPatient(clinicId: 5, petId: 4);
+    await api.registerClinicPatient(clinicId: 5, petId: 4, petCode: ' pet-abcdefgh ');
   });
 }

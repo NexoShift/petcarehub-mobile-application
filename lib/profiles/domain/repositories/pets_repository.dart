@@ -26,5 +26,12 @@ abstract interface class PetsRepository {
   Future<Pet?> findPetByCode(String petCode);
 
   /// Registra una mascota existente como paciente de la clínica.
-  Future<void> registerClinicPatient({required int clinicId, required int petId});
+  ///
+  /// El backend exige el [petCode] que el dueño compartió: así prueba que la
+  /// clínica tiene su consentimiento (400 sin código, 403 si no coincide).
+  Future<void> registerClinicPatient({
+    required int clinicId,
+    required int petId,
+    required String petCode,
+  });
 }

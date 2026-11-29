@@ -73,7 +73,11 @@ class ClinicPatientsStore extends ChangeNotifier {
 
   /// Paso 2: registrarla como paciente y recargar la lista.
   Future<void> register({required int clinicId, required Pet pet}) async {
-    await _repository.registerClinicPatient(clinicId: clinicId, petId: pet.id);
+    await _repository.registerClinicPatient(
+      clinicId: clinicId,
+      petId: pet.id,
+      petCode: pet.petCode,
+    );
     await load(clinicId, force: true);
   }
 

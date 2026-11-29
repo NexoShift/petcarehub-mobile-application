@@ -85,7 +85,14 @@ class PetsApi implements PetsRepository {
   }
 
   @override
-  Future<void> registerClinicPatient({required int clinicId, required int petId}) async {
-    await _client.post('/clinics/$clinicId/patients', body: {'petId': petId});
+  Future<void> registerClinicPatient({
+    required int clinicId,
+    required int petId,
+    required String petCode,
+  }) async {
+    await _client.post(
+      '/clinics/$clinicId/patients',
+      body: {'petId': petId, 'petCode': petCode.trim().toUpperCase()},
+    );
   }
 }
