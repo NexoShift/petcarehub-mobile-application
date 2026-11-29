@@ -45,14 +45,14 @@ class ClinicalExamsApi implements ClinicalExamsRepository {
   Future<ClinicalExam> request({
     required int consultationId,
     required ExamType type,
-    String? indication,
+    required String indication,
   }) async => ClinicalExamAssembler.fromJson(
     await _client.post(
       _exams,
       body: {
         'consultationId': consultationId,
         'type': type.apiValue,
-        'indication': indication == null || indication.trim().isEmpty ? null : indication.trim(),
+        'indication': indication.trim(),
       },
     ),
   );

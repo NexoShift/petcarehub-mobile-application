@@ -57,7 +57,7 @@ void main() {
     ];
     await store.loadForPet(1);
 
-    await store.request(consultationId: 9, type: ExamType.radiography);
+    await store.request(consultationId: 9, type: ExamType.radiography, indication: 'Tos crónica');
 
     expect(store.examsOf(1)!.first.type, ExamType.radiography);
     expect(store.examsOf(1), hasLength(3));
