@@ -1,5 +1,7 @@
+import '../../shared/domain/api_error.dart';
 import '../../shared/infrastructure/api_client.dart';
 import '../domain/model/account_type.dart';
+import '../domain/model/account_type_required_exception.dart';
 import '../domain/model/user_session.dart';
 import '../domain/repositories/auth_repository.dart';
 
@@ -28,6 +30,22 @@ class AuthApi implements AuthRepository {
       body: {'email': email, 'password': password},
     ) as Map<String, dynamic>;
     return UserSessionAssembler.fromAuthenticatedUser(json);
+  }
+
+  @override
+  Future<UserSession> signInWithGoogle({required String idToken, AccountType? accountType}) async {
+    try {
+      final json = await _client.post(
+        '/authentication/google-sign-in',
+        body: {'idToken': idToken, 'accountType': ?accountType?.apiValue},
+      ) as Map<String, dynamic>;
+      return UserSessionAssembler.fromAuthenticatedUser(json);
+    } on ApiError catch (error) {
+      if (error.status == 422 && error.message.startsWith('ACCOUNT_TYPE_REQUIRED')) {
+        throw const AccountTypeRequiredException();
+      }
+      rethrow;
+    }
   }
 
   @override

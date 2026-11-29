@@ -52,6 +52,16 @@ class IamStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Entra con el idToken de Google. Si la cuenta es nueva, el backend la crea
+  /// con [accountType] y el router lleva al paso 2 (completar el perfil).
+  Future<void> signInWithGoogle({required String idToken, AccountType? accountType}) async {
+    final session = await _repository.signInWithGoogle(idToken: idToken, accountType: accountType);
+    await _storage.save(session.token);
+    _session = session;
+    _status = AuthStatus.authenticated;
+    notifyListeners();
+  }
+
   /// Paso 1 del onboarding: crea la cuenta y entra de una vez, para que el
   /// paso 2 (Profiles) ya tenga el token.
   Future<void> signUp({
