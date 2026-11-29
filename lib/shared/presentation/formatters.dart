@@ -23,6 +23,12 @@ class Formatters {
     return '$hour:$minute';
   }
 
+  /// "12.1 kg", "28 kg".
+  static String weight(double kg) {
+    final fixed = kg.toStringAsFixed(1);
+    return '${fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed} kg';
+  }
+
   /// "3 años", "1 año", "5 meses", "Menos de 1 mes".
   static String age(DateTime birthDate, {DateTime? now}) {
     final today = now ?? DateTime.now();
