@@ -283,6 +283,7 @@ class _PatientCardState extends State<PatientCard> {
                         key: Key('patientCard.consult.${pet.id}'),
                         style: FilledButton.styleFrom(
                           backgroundColor: open == null ? AppColors.deepBlue : AppColors.navy,
+                          foregroundColor: AppColors.surface,
                         ),
                         onPressed: () => context.push(
                           open == null

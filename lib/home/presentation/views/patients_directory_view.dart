@@ -194,8 +194,8 @@ class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
               children: [
                 Expanded(
                   child: Text(
-                    '${store.allPatients.length} pacientes registrados'
-                    '${canAttend ? ' · $attendedToday atendidos hoy' : ''}',
+                    '${Formatters.count(store.allPatients.length, 'paciente registrado', 'pacientes registrados')}'
+                    '${canAttend ? ' · ${Formatters.count(attendedToday, 'atendido', 'atendidos')} hoy' : ''}',
                     key: const Key('patients.summary'),
                     style: text.bodySmall?.copyWith(color: AppColors.textMuted),
                   ),
