@@ -17,6 +17,7 @@ import 'package:petcare_mobile_application/shared/domain/api_error.dart';
 import 'package:petcare_mobile_application/shared/domain/picked_image.dart';
 import 'package:petcare_mobile_application/shared/infrastructure/image_picker_service.dart';
 
+export 'ai_fakes.dart';
 export 'clinical_fakes.dart';
 export 'history_access_fakes.dart';
 export 'medical_history_fakes.dart';
