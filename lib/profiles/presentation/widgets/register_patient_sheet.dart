@@ -88,9 +88,13 @@ class _RegisterPatientSheetState extends State<_RegisterPatientSheet> {
       await action();
     } on ApiError catch (error) {
       if (mounted) {
-        setState(() => _error = error.isConflict
-            ? 'Esta mascota ya es paciente de tu clínica.'
-            : error.message);
+        setState(() => _error = switch (error.status) {
+              409 => 'Esta mascota ya es paciente de tu clínica.',
+              // El backend compara el código con el de la mascota (consentimiento del dueño).
+              403 => 'El código no coincide con esta mascota. Pídeselo de nuevo al dueño.',
+              400 => 'Falta el código de la mascota.',
+              _ => error.message,
+            });
       }
     } finally {
       if (mounted) setState(() => _loading = false);
