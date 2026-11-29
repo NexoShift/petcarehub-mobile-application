@@ -82,6 +82,9 @@ void main() {
     expect(go(AppRoutes.consultations), isNull);
     expect(go(AppRoutes.consultation(8)), isNull);
     expect(go(AppRoutes.petHistory(3)), AppRoutes.home);
+    expect(go(AppRoutes.patients), isNull);
+    expect(go(AppRoutes.vision), isNull);
+    expect(go(AppRoutes.assistant), AppRoutes.home);
 
     await iam.signOut();
     profilesRepo.petOwnersByUserId[1] = roberto;
@@ -97,6 +100,9 @@ void main() {
     expect(go(AppRoutes.newConsultation()), AppRoutes.home);
     expect(go(AppRoutes.consultation(8)), AppRoutes.home);
     expect(go(AppRoutes.profile), isNull);
+    expect(go(AppRoutes.assistant), isNull);
+    expect(go(AppRoutes.patients), AppRoutes.home);
+    expect(go(AppRoutes.vision), AppRoutes.home);
   });
 
   test('el plan lo gestionan el dueño y el admin, no el vet agregado', () async {
@@ -109,15 +115,18 @@ void main() {
     await iam.signIn(email: 'roberto@example.com', password: 'Secreta123');
     await profiles.loadFor(iam.session!);
     expect(go(AppRoutes.plans), isNull);
+    expect(go(AppRoutes.myPlan), isNull);
 
     await iam.signOut();
     await iam.signIn(email: 'admin@vetsur.pe', password: 'Secreta123');
     await profiles.loadFor(iam.session!);
     expect(go(AppRoutes.plans), isNull);
+    expect(go(AppRoutes.myPlan), isNull);
 
     await iam.signOut();
     await iam.signIn(email: 'vet@vetsur.pe', password: 'Secreta123');
     await profiles.loadFor(iam.session!);
     expect(go(AppRoutes.plans), AppRoutes.home);
+    expect(go(AppRoutes.myPlan), AppRoutes.home);
   });
 }

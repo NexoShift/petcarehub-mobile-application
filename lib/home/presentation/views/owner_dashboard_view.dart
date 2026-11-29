@@ -18,6 +18,7 @@ import '../../../shared/presentation/widgets/empty_state.dart';
 import '../../../shared/presentation/widgets/profile_avatar.dart';
 import '../../../shared/presentation/widgets/section_header.dart';
 import '../widgets/dashboard_header.dart';
+import 'home_shell.dart';
 import '../widgets/quick_action_card.dart';
 
 /// MM-04 Dashboard central del dueño de mascota.
@@ -25,7 +26,9 @@ import '../widgets/quick_action_card.dart';
 /// Reúne datos de dos bounded contexts: Profiles (mascotas) y Clinical
 /// Attention (consultas). Cada uno a través de su propio store.
 class OwnerDashboardView extends StatefulWidget {
-  const OwnerDashboardView({super.key});
+  const OwnerDashboardView({super.key, this.onOpenProfile});
+
+  final VoidCallback? onOpenProfile;
 
   @override
   State<OwnerDashboardView> createState() => _OwnerDashboardViewState();
@@ -70,6 +73,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
             children: [
               DashboardHeader(
                 role: 'Dueño de mascota',
+                onAvatarTap: widget.onOpenProfile,
                 greeting: '¡Hola, ${owner?.firstName ?? ''}!',
                 imageUrl: owner?.profileImageUrl,
                 initials: owner == null
@@ -133,7 +137,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
       SectionHeader(
         title: 'Mis mascotas',
         actionLabel: '${pets.length} registrada${pets.length == 1 ? '' : 's'}',
-        onAction: () => StatefulNavigationShell.of(context).goBranch(1),
+        onAction: () => StatefulNavigationShell.of(context).goBranch(HomeShell.petsBranch),
       ),
       const SizedBox(height: 8),
       SizedBox(

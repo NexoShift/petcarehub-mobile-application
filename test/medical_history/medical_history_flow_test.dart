@@ -85,6 +85,7 @@ void main() {
 
   testWidgets('el veterinario registra una vacuna en el historial del paciente', (tester) async {
     await pumpApp(tester, 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     await tapOn(tester, find.byKey(const Key('medicalHistory.section')));
     await tapOn(tester, find.text('Vacunas (1)'));

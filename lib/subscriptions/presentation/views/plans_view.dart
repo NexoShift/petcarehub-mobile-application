@@ -17,7 +17,10 @@ import '../widgets/subscription_status_card.dart';
 ///
 /// Solo el dueño de mascota y el admin de la clínica (la API lo exige).
 class PlansView extends StatefulWidget {
-  const PlansView({super.key});
+  const PlansView({super.key, this.actions = const []});
+
+  /// Arriba a la derecha (el avatar que abre el perfil cuando es una pestaña).
+  final List<Widget> actions;
 
   @override
   State<PlansView> createState() => _PlansViewState();
@@ -182,7 +185,10 @@ class _PlansViewState extends State<PlansView> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Mi plan', style: TextStyle(fontWeight: FontWeight.w700))),
+      appBar: AppBar(
+        title: const Text('Mi plan', style: TextStyle(fontWeight: FontWeight.w700)),
+        actions: [...widget.actions, const SizedBox(width: 8)],
+      ),
       body: body,
     );
   }

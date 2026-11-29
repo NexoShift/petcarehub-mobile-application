@@ -124,6 +124,7 @@ void main() {
 
   testWidgets('el veterinario analiza una radiografía desde la ficha del paciente', (tester) async {
     await pumpApp(tester, 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     await tapOn(tester, find.byKey(const Key('patient.vision')));
 

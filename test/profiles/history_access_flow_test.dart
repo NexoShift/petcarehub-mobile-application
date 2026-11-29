@@ -75,6 +75,7 @@ void main() {
 
   testWidgets('el veterinario sin permiso ve el aviso para pedirlo al dueño', (tester) async {
     await pumpApp(tester, 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     expect(find.textContaining('pide permiso al dueño'), findsOneWidget);
     expect(find.byKey(const Key('access.grant.5')), findsNothing);
@@ -83,6 +84,7 @@ void main() {
   testWidgets('el veterinario con permiso ve hasta cuándo lo tiene', (tester) async {
     access.byPet[1] = [activeGrant()];
     await pumpApp(tester, 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     expect(find.textContaining('El dueño compartió el historial completo'), findsOneWidget);
   });

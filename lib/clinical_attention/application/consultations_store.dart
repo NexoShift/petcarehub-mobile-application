@@ -44,6 +44,25 @@ class ConsultationsStore extends ChangeNotifier {
     }
   }
 
+  /// Carga las consultas de varias mascotas (el inicio del veterinario), de a
+  /// pocas a la vez para no saturar la API. La API solo lista por mascota.
+  Future<void> loadForPets(Iterable<int> petIds, {bool force = false, int parallel = 4}) async {
+    final pending = [...petIds];
+    Future<void> worker() async {
+      while (pending.isNotEmpty) {
+        await loadForPet(pending.removeLast(), force: force);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
+  }
+
+  /// Consultas abiertas o cerradas hoy de una clínica, entre las mascotas ya cargadas.
+  List<ClinicalConsultation> ofClinic(int clinicId) => [
+        for (final consultations in _byPet.values)
+          ...consultations.where((c) => c.clinicId == clinicId),
+      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
   /// Refleja en la lista una consulta que se acaba de crear o modificar. Si la
   /// lista de esa mascota aún no se cargó, no hace falta: se pedirá completa.
   void upsert(ClinicalConsultation consultation) {

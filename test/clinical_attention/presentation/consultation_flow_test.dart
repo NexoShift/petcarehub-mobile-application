@@ -290,6 +290,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, token: 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     await tapKey(tester, 'pet.newConsultation');
     expect(find.text('Nueva consulta'), findsOneWidget);
@@ -308,6 +309,7 @@ void main() {
   ) async {
     consultations.add(consultation(id: 42, reason: 'Vómitos', status: ConsultationStatus.inProgress));
     await pumpApp(tester, token: 'jwt-vet');
+    await tapOn(tester, find.byKey(const Key('tab.5')));
     await tapOn(tester, find.text('Max'));
     await tapKey(tester, 'pet.newConsultation');
     await type(tester, 'consultation.reason', 'Control');

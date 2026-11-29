@@ -11,7 +11,10 @@ import '../../widgets/pet_list_tile.dart';
 
 /// Pestaña "Mis mascotas" del dueño.
 class PetListView extends StatefulWidget {
-  const PetListView({super.key});
+  const PetListView({super.key, this.actions = const []});
+
+  /// Arriba a la derecha (el avatar que abre el perfil cuando es una pestaña).
+  final List<Widget> actions;
 
   @override
   State<PetListView> createState() => _PetListViewState();
@@ -90,6 +93,7 @@ class _PetListViewState extends State<PetListView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Mis mascotas', style: TextStyle(fontWeight: FontWeight.w700)),
+        actions: [...widget.actions, const SizedBox(width: 8)],
       ),
       body: body,
       floatingActionButton: pets.isEmpty && archived.isEmpty
