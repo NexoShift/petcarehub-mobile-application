@@ -135,7 +135,7 @@ class _VetHomeViewState extends State<VetHomeView> {
               child: Text(
                 loadingConsultations
                     ? 'Actualizando consultas…'
-                    : '${patients.allPatients.length} pacientes registrados'
+                    : '${Formatters.count(patients.allPatients.length, 'paciente registrado', 'pacientes registrados')}'
                         '${_updatedAt == null ? '' : ' · Actualizado ${Formatters.time(_updatedAt!)}'}',
                 style: text.bodySmall?.copyWith(color: AppColors.textMuted),
               ),

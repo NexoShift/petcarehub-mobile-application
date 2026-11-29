@@ -23,6 +23,11 @@ void main() {
     expect(Formatters.dateTime(DateTime(2026, 9, 12, 8, 5)), '12 sep 2026, 08:05');
   });
 
+  test('cantidad en singular o plural', () {
+    expect(Formatters.count(1, 'paciente registrado', 'pacientes registrados'), '1 paciente registrado');
+    expect(Formatters.count(0, 'atendido', 'atendidos'), '0 atendidos');
+  });
+
   test('PickedImage valida tipo y tamaño como el backend', () {
     expect(fakeImage().isAllowedType, isTrue);
     expect(fakeImage(mimeType: 'image/gif').isAllowedType, isFalse);
