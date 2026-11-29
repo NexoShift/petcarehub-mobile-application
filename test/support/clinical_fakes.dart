@@ -52,7 +52,7 @@ Anamnesis anamnesis() => const Anamnesis(
   symptoms: ['Eritema visible'],
 );
 
-PhysiologicalAssessment assessment({int id = 1, double weightKg = 28.5}) => PhysiologicalAssessment(
+PhysiologicalAssessment assessment({int id = 1, double weightKg = 28.5, DateTime? at}) => PhysiologicalAssessment(
   id: id,
   vitalSigns: VitalSigns(
     weightKg: weightKg,
@@ -60,7 +60,7 @@ PhysiologicalAssessment assessment({int id = 1, double weightKg = 28.5}) => Phys
     heartRateBpm: 115,
     respiratoryRateBpm: 24,
   ),
-  recordedAt: fixedNow,
+  recordedAt: at ?? fixedNow,
 );
 
 Diagnosis diagnosis({
