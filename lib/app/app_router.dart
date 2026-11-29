@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ai_assistance/domain/model/vision_analysis.dart';
 import '../ai_assistance/presentation/views/owner_assistant_view.dart';
+import '../ai_assistance/presentation/views/vision_analyses_view.dart';
 import '../clinical_attention/presentation/views/clinical_history_view.dart';
 import '../clinical_attention/presentation/views/consultation_detail_view.dart';
 import '../clinical_attention/presentation/views/consultation_workspace_view.dart';
@@ -118,6 +120,11 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
                         ),
                       ),
                       GoRoute(
+                        path: 'vision',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, state) => VisionAnalysesView(petId: petIdOf(state)),
+                      ),
+                      GoRoute(
                         path: 'medical-history',
                         parentNavigatorKey: rootKey,
                         builder: (context, state) => MedicalHistoryView(
@@ -174,7 +181,12 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
       ),
       GoRoute(
         path: '/consultations/:consultationId',
-        builder: (_, state) => ConsultationWorkspaceView(consultationId: consultationIdOf(state)),
+        builder: (context, state) => ConsultationWorkspaceView(
+          consultationId: consultationIdOf(state),
+          onAnalyzeImage: (consultation) => context.push(
+            AppRoutes.patientVision(consultation.petId, consultationId: consultation.id),
+          ),
+        ),
       ),
       GoRoute(
         path: '/patients/:petId',
@@ -187,6 +199,14 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
               onOpen: (consultation) => context.push(AppRoutes.consultation(consultation.id)),
               onRegister: () =>
                   context.push(AppRoutes.newConsultation(petId: petIdOf(state))),
+            ),
+          ),
+          GoRoute(
+            path: 'vision',
+            builder: (_, state) => VisionAnalysesView(
+              petId: petIdOf(state),
+              imageTypes: VisionImageType.values,
+              consultationId: int.tryParse(state.uri.queryParameters['consultationId'] ?? ''),
             ),
           ),
           GoRoute(

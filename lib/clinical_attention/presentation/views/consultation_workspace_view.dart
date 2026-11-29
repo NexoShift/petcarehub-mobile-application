@@ -35,9 +35,12 @@ import '../widgets/treatment_form_sheet.dart';
 /// Registro de una consulta, fase por fase (MM-14 a MM-19). Una consulta
 /// finalizada o cancelada es un registro cerrado y se muestra de solo lectura.
 class ConsultationWorkspaceView extends StatefulWidget {
-  const ConsultationWorkspaceView({super.key, required this.consultationId});
+  const ConsultationWorkspaceView({super.key, required this.consultationId, this.onAnalyzeImage});
 
   final int consultationId;
+
+  /// Abre el análisis de imagen con IA asociado a esta consulta (lo conecta el router).
+  final ValueChanged<ClinicalConsultation>? onAnalyzeImage;
 
   @override
   State<ConsultationWorkspaceView> createState() => _ConsultationWorkspaceViewState();
@@ -195,6 +198,13 @@ class _ConsultationWorkspaceViewState extends State<ConsultationWorkspaceView> {
         appBar: AppBar(
           title: Text(ClinicalFormatters.consultationTitle(widget.consultationId)),
           actions: [
+            if (widget.onAnalyzeImage != null && (consultation?.isInProgress ?? false))
+              IconButton(
+                key: const Key('workspace.vision'),
+                tooltip: 'Analizar imagen con IA',
+                onPressed: () => widget.onAnalyzeImage!(consultation!),
+                icon: const Icon(Icons.center_focus_strong_outlined),
+              ),
             if (consultation?.canCancel ?? false)
               PopupMenuButton<void>(
                 key: const Key('workspace.menu'),
