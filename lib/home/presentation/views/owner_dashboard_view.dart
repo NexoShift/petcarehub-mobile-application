@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../clinical_attention/application/consultations_store.dart';
+import '../../../clinical_attention/domain/model/value_objects/clinical_summary.dart';
 import '../../../clinical_attention/presentation/widgets/consultation_tile.dart';
+import '../../../medical_history/application/medical_history_store.dart';
+import '../../../medical_history/domain/model/allergy.dart';
 import '../../../profiles/application/pets_store.dart';
 import '../../../profiles/application/profiles_store.dart';
 import '../../../profiles/domain/model/pet.dart';
-import '../../../profiles/presentation/widgets/pet_code_chip.dart';
 import '../../../profiles/presentation/widgets/pet_photo.dart';
 import '../../../shared/presentation/formatters.dart';
 import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
@@ -17,6 +19,7 @@ import '../../../shared/presentation/widgets/app_card.dart';
 import '../../../shared/presentation/widgets/empty_state.dart';
 import '../../../shared/presentation/widgets/profile_avatar.dart';
 import '../../../shared/presentation/widgets/section_header.dart';
+import '../../../shared/presentation/widgets/status_chip.dart';
 import '../widgets/dashboard_header.dart';
 import 'home_shell.dart';
 import '../widgets/quick_action_card.dart';
@@ -45,16 +48,19 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     final ownerId = context.read<ProfilesStore>().petOwner?.id;
     if (ownerId == null) return;
     final pets = context.read<PetsStore>();
+    final consultations = context.read<ConsultationsStore>();
+    final history = context.read<MedicalHistoryStore>();
     await pets.load(ownerId, force: force);
     final selected = pets.selectedPet;
-    if (selected != null && mounted) {
-      await context.read<ConsultationsStore>().loadForPet(selected.id, force: force);
-    }
+    if (selected != null) history.load(selected.id, force: force);
+    // Las consultas de todas dan el peso de cada tarjeta y el tratamiento en curso.
+    await consultations.loadForPets([for (final p in pets.activePets) p.id], force: force);
   }
 
   void _select(Pet pet) {
     context.read<PetsStore>().select(pet.id);
     context.read<ConsultationsStore>().loadForPet(pet.id);
+    context.read<MedicalHistoryStore>().load(pet.id);
   }
 
   @override
@@ -86,15 +92,21 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
               ),
               ..._petsSection(petsStore),
               if (selected != null) ...[
-                const SizedBox(height: 16),
-                _SelectedPetCard(pet: selected),
+                _CriticalAlert(pet: selected),
+                _ActiveTreatmentCard(pet: selected),
+              ],
+              const SizedBox(height: 24),
+              SectionHeader(
+                title: 'Herramientas y acciones rápidas',
+                actionLabel: selected == null ? null : 'Historial',
+                onAction: selected == null ? null : () => context.push(AppRoutes.petHistory(selected.id)),
+              ),
+              const SizedBox(height: 8),
+              _QuickActions(pet: selected),
+              if (selected != null) ...[
                 const SizedBox(height: 24),
                 _LastConsultation(pet: selected),
               ],
-              const SizedBox(height: 24),
-              const SectionHeader(title: 'Herramientas y acciones rápidas'),
-              const SizedBox(height: 8),
-              _QuickActions(pet: selected),
             ],
           ),
         ),
@@ -135,13 +147,13 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     final selectedId = store.selectedPet?.id;
     return [
       SectionHeader(
-        title: 'Mis mascotas',
+        title: 'Mis pacientes',
         actionLabel: '${pets.length} registrada${pets.length == 1 ? '' : 's'}',
         onAction: () => StatefulNavigationShell.of(context).goBranch(HomeShell.petsBranch),
       ),
       const SizedBox(height: 8),
       SizedBox(
-        height: 150,
+        height: 176,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: pets.length + 1,
@@ -167,6 +179,8 @@ class _PetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final consultations = context.watch<ConsultationsStore>().consultationsOf(pet.id);
+    final weight = consultations == null ? null : ClinicalSummary.of(consultations).latestWeightKg;
     return Semantics(
       selected: selected,
       button: true,
@@ -175,7 +189,7 @@ class _PetCard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          width: 116,
+          width: 124,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -206,6 +220,21 @@ class _PetCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.labelSmall?.copyWith(color: AppColors.textMuted),
                   ),
+                  if (weight != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.turquoiseSoft : AppColors.background,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        Formatters.weight(weight),
+                        key: Key('ownerHome.weight.${pet.id}'),
+                        style: text.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               if (selected)
@@ -254,91 +283,182 @@ class _AddPetCard extends StatelessWidget {
   }
 }
 
-/// Resumen de la mascota elegida: código y cifras de sus consultas.
-class _SelectedPetCard extends StatelessWidget {
-  const _SelectedPetCard({required this.pet});
+/// Alerta roja con las alergias graves de la mascota (Medical History).
+class _CriticalAlert extends StatelessWidget {
+  const _CriticalAlert({required this.pet});
 
   final Pet pet;
 
   @override
   Widget build(BuildContext context) {
+    final history = context.watch<MedicalHistoryStore>().historyOf(pet.id);
+    final severe = [
+      for (final a in history?.allergiesBySeverity ?? const <Allergy>[])
+        if (a.severity == AllergySeverity.severe) a,
+    ];
+    if (severe.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
-    final consultations = context.watch<ConsultationsStore>().consultationsOf(pet.id);
-    final last = consultations?.firstOrNull;
+    final names = severe.map((a) => a.allergen).toList();
+    final byVet = severe.any((a) => a.reportedBy == ReporterType.veterinarian);
 
-    return AppCard(
-      onTap: () => context.push(AppRoutes.pet(pet.id)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Container(
+        key: const Key('ownerHome.criticalAlert'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.dangerSoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.medical_information, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ALERTA CRÍTICA',
+                    style: text.labelMedium?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Alergia grave a ${_join(names)}',
+                    style: text.titleSmall?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    byVet ? ReporterType.veterinarian.label : ReporterType.owner.label,
+                    style: text.bodySmall?.copyWith(color: AppColors.danger),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _join(List<String> names) =>
+      names.length == 1 ? names.single : '${names.sublist(0, names.length - 1).join(', ')} y ${names.last}';
+}
+
+/// Tratamiento en curso con su avance ("Día 3 de 7 · 43 % completado") y el
+/// medicamento de la receta de esa consulta. Sale de Clinical Attention.
+class _ActiveTreatmentCard extends StatelessWidget {
+  const _ActiveTreatmentCard({required this.pet});
+
+  final Pet pet;
+
+  @override
+  Widget build(BuildContext context) {
+    final consultations = context.watch<ConsultationsStore>().consultationsOf(pet.id);
+    final progress = consultations == null ? null : ClinicalSummary.of(consultations).activeTreatment;
+    if (progress == null) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final consultation = progress.consultation;
+    final prescription = consultation.prescriptions.lastOrNull;
+    final medication = prescription?.medications.firstOrNull;
+    final fraction = progress.fraction;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: AppCard(
+        key: const Key('ownerHome.treatment'),
+        onTap: () => context.push(AppRoutes.petTreatments(pet.id)),
+        padding: EdgeInsets.zero,
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(left: BorderSide(color: AppColors.turquoise, width: 4)),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PetPhoto(pet: pet, size: 48, radius: 12),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+              Row(
+                children: [
+                  const StatusChip(label: 'En curso', color: AppColors.success, icon: Icons.circle),
+                  const SizedBox(width: 8),
+                  if (prescription != null)
+                    Text('Receta N.° ${prescription.id}', style: text.labelSmall?.copyWith(color: AppColors.textMuted)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Tratamiento en curso: ${consultation.mainDiagnosis ?? progress.treatment.description}',
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      pet.name,
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
-                    ),
-                    Text(
-                      pet.speciesAndBreed,
-                      style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                    const Icon(Icons.medication_outlined, color: AppColors.navy),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            medication == null
+                                ? progress.treatment.description
+                                : '${medication.name} ${medication.dosage}',
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
+                          ),
+                          Text(
+                            medication == null
+                                ? progress.treatment.instruction
+                                : '${medication.frequency} · ${medication.duration}',
+                            style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
-            ],
-          ),
-          const SizedBox(height: 12),
-          PetCodeChip(petCode: pet.petCode),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _Stat(label: 'Atenciones', value: consultations == null ? '–' : '${consultations.length}'),
-              _Stat(label: 'Última visita', value: last == null ? '–' : Formatters.date(last.date)),
-              _Stat(
-                label: 'Edad',
-                value: pet.birthDate == null ? '–' : Formatters.age(pet.birthDate!),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      progress.totalDays == null
+                          ? 'Día ${progress.day}'
+                          : 'Día ${progress.day} de ${progress.totalDays}',
+                      key: const Key('ownerHome.treatmentDay'),
+                      style: text.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.turquoise),
+                    ),
+                  ),
+                  if (fraction != null)
+                    Text(
+                      '${(fraction * 100).round()} % completado',
+                      style: text.labelMedium?.copyWith(color: AppColors.textMuted),
+                    ),
+                ],
               ),
+              if (fraction != null) ...[
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: fraction,
+                    minHeight: 8,
+                    color: AppColors.turquoise,
+                    backgroundColor: AppColors.turquoiseSoft,
+                  ),
+                ),
+              ],
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(label, style: text.labelSmall?.copyWith(color: AppColors.textMuted)),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
-            ),
-          ],
         ),
       ),
     );
