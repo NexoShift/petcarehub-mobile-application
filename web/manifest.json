@@ -1,11 +1,11 @@
 {
-    "name": "petcare_mobile_application",
-    "short_name": "petcare_mobile_application",
+    "name": "PetCare Hub",
+    "short_name": "PetCare Hub",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F7FA",
+    "theme_color": "#032B59",
+    "description": "Historial clínico de tus mascotas y asistencia veterinaria con IA.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
