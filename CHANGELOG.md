@@ -3,6 +3,12 @@
 Todas las versiones de la app móvil de PetCare Hub. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.1.0] - 2026-11-27
+
+### Agregado
+- Medical History: historial médico de la mascota con alergias (el dueño y el veterinario las registran), vacunas con refuerzo (solo el veterinario) y línea de tiempo de consultas finalizadas y exámenes validados.
+- Permisos de historial: el dueño da a una clínica acceso temporal (1 a 72 horas) a todo el historial desde la app y puede revocarlo; el veterinario ve si tiene permiso o el aviso para pedirlo al dueño.
+
 ## [1.0.0] - 2026-11-27
 
 Primera versión compatible con el backend **2.1.0**.
