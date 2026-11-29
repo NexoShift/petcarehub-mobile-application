@@ -59,9 +59,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // "Mi plan" es una pestaña de la barra inferior del dueño.
   Future<void> openPlans(WidgetTester tester) async {
-    await tapOn(tester, find.text('Perfil'));
-    await tapOn(tester, find.byKey(const Key('profile.plan')));
+    await tapOn(tester, find.byKey(const Key('tab.4')));
   }
 
   testWidgets('el dueño elige un plan, paga en Stripe y al verificar queda activo', (tester) async {
@@ -112,7 +112,8 @@ void main() {
 
   testWidgets('el veterinario agregado por la clínica no ve "Mi plan"', (tester) async {
     await pumpApp(tester, token: 'jwt-vet');
-    await tapOn(tester, find.text('Perfil'));
+    expect(find.byKey(const Key('tab.4')), findsNothing);
+    await tapOn(tester, find.byKey(const Key('profile.open')));
     expect(find.byKey(const Key('profile.plan')), findsNothing);
   });
 }

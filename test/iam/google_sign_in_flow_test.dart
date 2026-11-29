@@ -121,7 +121,7 @@ void main() {
     await pumpApp(tester);
     await tapOn(tester, find.text('Iniciar Sesión'));
     await tapOn(tester, find.byKey(const Key('google.signIn')));
-    await tapOn(tester, find.text('Perfil').last);
+    await tapOn(tester, find.byKey(const Key('profile.open')).first);
     await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200, scrollable: find.byType(Scrollable).first);
     await tapOn(tester, find.text('Cerrar sesión'));
     final confirm = find.widgetWithText(TextButton, 'Cerrar sesión');
