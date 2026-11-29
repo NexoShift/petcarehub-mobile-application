@@ -19,7 +19,11 @@ class ConsultationsView extends StatefulWidget {
     required this.clinicId,
     required this.onOpen,
     required this.onRegister,
+    this.actions = const [],
   });
+
+  /// Arriba a la derecha (el avatar que abre el perfil cuando es una pestaña).
+  final List<Widget> actions;
 
   /// null si el perfil del veterinario aún no está listo.
   final int? clinicId;
@@ -97,13 +101,25 @@ class _ConsultationsViewState extends State<ConsultationsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Consultas clínicas',
-            style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-          ),
-          Text(
-            'Elige un paciente para ver sus consultas',
-            style: text.bodySmall?.copyWith(color: AppColors.turquoise),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Consultas clínicas',
+                      style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      'Elige un paciente para ver sus consultas',
+                      style: text.bodySmall?.copyWith(color: AppColors.turquoise),
+                    ),
+                  ],
+                ),
+              ),
+              ...widget.actions,
+            ],
           ),
           if (hasPatients) ...[
             const SizedBox(height: 16),

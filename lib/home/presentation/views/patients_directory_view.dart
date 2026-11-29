@@ -12,19 +12,21 @@ import '../../../profiles/presentation/widgets/pet_list_tile.dart';
 import '../../../profiles/presentation/widgets/register_patient_sheet.dart';
 import '../../../shared/presentation/theme/app_colors.dart';
 import '../../../shared/presentation/widgets/empty_state.dart';
-import '../../../shared/presentation/widgets/profile_avatar.dart';
 import '../../../subscriptions/presentation/widgets/plan_required_banner.dart';
-import '../widgets/dashboard_header.dart';
 
-/// MM-13 Directorio de pacientes de la clínica (inicio del veterinario).
-class VetDashboardView extends StatefulWidget {
-  const VetDashboardView({super.key});
+/// MM-13 Directorio de pacientes de la clínica: pestaña "Pacientes" del
+/// veterinario e inicio del administrador.
+class PatientsDirectoryView extends StatefulWidget {
+  const PatientsDirectoryView({super.key, this.actions = const []});
+
+  /// Arriba a la derecha (el avatar que abre el perfil).
+  final List<Widget> actions;
 
   @override
-  State<VetDashboardView> createState() => _VetDashboardViewState();
+  State<PatientsDirectoryView> createState() => _PatientsDirectoryViewState();
 }
 
-class _VetDashboardViewState extends State<VetDashboardView> {
+class _PatientsDirectoryViewState extends State<PatientsDirectoryView> {
   @override
   void initState() {
     super.initState();
@@ -51,16 +53,30 @@ class _VetDashboardViewState extends State<VetDashboardView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DashboardHeader(
-            dark: true,
-            role: profiles.clinic?.name ?? 'Médico veterinario',
-            greeting: vet != null
-                ? 'Dr(a). ${vet.firstName}'
-                : (session?.isClinicAdmin ?? false)
-                    ? 'Administración'
-                    : 'Pacientes clínicos',
-            imageUrl: vet?.profileImageUrl,
-            initials: vet == null ? null : ProfileAvatar.initialsOf(vet.firstName, vet.lastName),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pacientes clínicos',
+                      style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      vet != null
+                          ? 'Dr(a). ${vet.fullName}${vet.licenseNumber == null ? '' : ' (CMVP ${vet.licenseNumber})'}'
+                          : (session?.isClinicAdmin ?? false)
+                              ? profiles.clinic?.name ?? 'Administración'
+                              : 'Médico veterinario',
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(color: AppColors.turquoise),
+                    ),
+                  ],
+                ),
+              ),
+              ...widget.actions,
+            ],
           ),
           if (clinicId != null) ...[
             const SizedBox(height: 16),

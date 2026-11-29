@@ -11,8 +11,11 @@ import '../clinical_attention/presentation/views/consultations_view.dart';
 import '../clinical_attention/presentation/views/new_consultation_view.dart';
 import '../clinical_attention/presentation/views/pet_treatments_view.dart';
 import '../clinical_exams/presentation/views/clinical_exam_detail_view.dart';
+import '../home/presentation/views/assistant_tab_view.dart';
 import '../home/presentation/views/home_shell.dart';
 import '../home/presentation/views/home_view.dart';
+import '../home/presentation/views/patients_directory_view.dart';
+import '../home/presentation/views/vision_hub_view.dart';
 import '../iam/application/iam_store.dart';
 import '../iam/presentation/views/change_password_view.dart';
 import '../iam/presentation/views/sign_in_view.dart';
@@ -26,6 +29,7 @@ import '../profiles/presentation/views/my_profile_view.dart';
 import '../profiles/presentation/views/pets/pet_detail_view.dart';
 import '../profiles/presentation/views/pets/pet_form_view.dart';
 import '../profiles/presentation/views/pets/pet_list_view.dart';
+import '../profiles/presentation/widgets/profile_button.dart';
 import '../subscriptions/presentation/views/plans_view.dart';
 import 'app_routes.dart';
 import 'boot_view.dart';
@@ -41,6 +45,10 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
   int idOf(GoRouterState state, String name) => int.tryParse(state.pathParameters[name]!) ?? 0;
   int petIdOf(GoRouterState state) => idOf(state, 'petId');
   int consultationIdOf(GoRouterState state) => idOf(state, 'consultationId');
+
+  // El perfil se abre desde el avatar de cada pestaña, encima de la barra inferior.
+  Widget profileButton(BuildContext context) =>
+      ProfileButton(onPressed: () => context.push(AppRoutes.profile));
 
   return GoRouter(
     navigatorKey: rootKey,
@@ -69,13 +77,18 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
         builder: (_, _, navigationShell) => HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.home, builder: (_, _) => const HomeView())],
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, _) => HomeView(onOpenProfile: () => context.push(AppRoutes.profile)),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.pets,
-                builder: (_, _) => const PetListView(),
+                builder: (context, _) => PetListView(actions: [profileButton(context)]),
                 routes: [
                   GoRoute(
                     path: 'new',
@@ -154,17 +167,88 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.profile, builder: (_, _) => const MyProfileView())],
-          ),
-          StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.consultations,
                 builder: (context, _) => ConsultationsView(
                   clinicId: profiles.clinicId,
+                  actions: [profileButton(context)],
                   onOpen: (consultation) =>
                       context.push(AppRoutes.consultation(consultation.id)),
                   onRegister: (petId) => context.push(AppRoutes.newConsultation(petId: petId)),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.assistant,
+                builder: (context, _) => AssistantTabView(actions: [profileButton(context)]),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.myPlan,
+                builder: (context, _) => PlansView(actions: [profileButton(context)]),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.patients,
+                builder: (context, _) => PatientsDirectoryView(actions: [profileButton(context)]),
+                routes: [
+                  GoRoute(
+                    path: ':petId',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, state) => PetDetailView(petId: petIdOf(state)),
+                    routes: [
+                      GoRoute(
+                        path: 'history',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) => ClinicalHistoryView(
+                          petId: petIdOf(state),
+                          onOpen: (consultation) => context.push(AppRoutes.consultation(consultation.id)),
+                          onRegister: () =>
+                              context.push(AppRoutes.newConsultation(petId: petIdOf(state))),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'vision',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, state) => VisionAnalysesView(
+                          petId: petIdOf(state),
+                          imageTypes: VisionImageType.values,
+                          consultationId: int.tryParse(state.uri.queryParameters['consultationId'] ?? ''),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'medical-history',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) => MedicalHistoryView(
+                          petId: petIdOf(state),
+                          canRecordVaccinations: iam.session?.isVeterinarian ?? false,
+                          onOpenConsultation: (id) => context.push(AppRoutes.consultation(id)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.vision,
+                builder: (context, _) => VisionHubView(
+                  clinicId: profiles.clinicId,
+                  actions: [profileButton(context)],
+                  onOpen: (petId) => context.push(AppRoutes.patientVision(petId)),
                 ),
               ),
             ],
@@ -189,37 +273,10 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
         ),
       ),
       GoRoute(
-        path: '/patients/:petId',
-        builder: (_, state) => PetDetailView(petId: petIdOf(state)),
-        routes: [
-          GoRoute(
-            path: 'history',
-            builder: (context, state) => ClinicalHistoryView(
-              petId: petIdOf(state),
-              onOpen: (consultation) => context.push(AppRoutes.consultation(consultation.id)),
-              onRegister: () =>
-                  context.push(AppRoutes.newConsultation(petId: petIdOf(state))),
-            ),
-          ),
-          GoRoute(
-            path: 'vision',
-            builder: (_, state) => VisionAnalysesView(
-              petId: petIdOf(state),
-              imageTypes: VisionImageType.values,
-              consultationId: int.tryParse(state.uri.queryParameters['consultationId'] ?? ''),
-            ),
-          ),
-          GoRoute(
-            path: 'medical-history',
-            builder: (context, state) => MedicalHistoryView(
-              petId: petIdOf(state),
-              canRecordVaccinations: iam.session?.isVeterinarian ?? false,
-              onOpenConsultation: (id) => context.push(AppRoutes.consultation(id)),
-            ),
-          ),
-        ],
+        path: AppRoutes.plans,
+        builder: (_, _) => const PlansView(),
       ),
-      GoRoute(path: AppRoutes.plans, builder: (_, _) => const PlansView()),
+      GoRoute(path: AppRoutes.profile, builder: (_, _) => const MyProfileView()),
       GoRoute(
         path: '/clinical-exams/:examId',
         builder: (_, state) =>
@@ -273,7 +330,11 @@ String? resolveRedirect({
         return AppRoutes.home;
       }
       // 7. El plan lo gestiona el titular de la cuenta, no el vet agregado por la clínica.
-      if (location == AppRoutes.plans && session.isClinicMember) return AppRoutes.home;
+      final isPlan = location == AppRoutes.plans || location == AppRoutes.myPlan;
+      if (isPlan && session.isClinicMember) return AppRoutes.home;
+      // 8. El chat del asistente es del dueño; el análisis visual por paciente, del vet.
+      if (location == AppRoutes.assistant && !session.isPetOwner) return AppRoutes.home;
+      if (location == AppRoutes.vision && !session.isVeterinarian) return AppRoutes.home;
       return null;
   }
 }
