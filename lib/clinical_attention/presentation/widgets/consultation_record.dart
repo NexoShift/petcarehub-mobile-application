@@ -14,6 +14,7 @@ import 'clinical_card.dart';
 import 'consultation_status_chip.dart';
 import 'diagnosis_card.dart';
 import 'findings_section.dart';
+import 'therapeutic_plan_section.dart';
 
 /// Consulta completa de solo lectura (MM-07). La usan el dueño y el veterinario.
 class ConsultationRecord extends StatelessWidget {
@@ -80,6 +81,13 @@ class ConsultationRecord extends StatelessWidget {
           DiagnosisCard(diagnosis: diagnosis),
         ],
         SupersededDiagnoses(diagnoses: consultation.supersededDiagnoses),
+        if (consultation.hasTherapeuticPlan) ...[
+          gap,
+          TherapeuticPlanSection(
+            treatments: consultation.treatments,
+            prescriptions: consultation.prescriptions,
+          ),
+        ],
         if (consultation.isClosed) ...[
           gap,
           const ClinicalNote(
