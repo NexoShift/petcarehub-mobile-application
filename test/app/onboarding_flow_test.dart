@@ -33,6 +33,7 @@ void main() {
         profilesRepository: profiles,
         petsRepository: pets,
         consultationsRepository: FakeConsultationsRepository(),
+        historyAccessRepository: FakeHistoryAccessRepository(),
         medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),

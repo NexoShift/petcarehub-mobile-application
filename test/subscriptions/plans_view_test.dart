@@ -40,6 +40,7 @@ void main() {
         profilesRepository: profiles,
         petsRepository: FakePetsRepository(),
         consultationsRepository: FakeConsultationsRepository(),
+        historyAccessRepository: FakeHistoryAccessRepository(),
         medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: subscriptions,
         linkLauncher: launcher,

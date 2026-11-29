@@ -51,6 +51,7 @@ void main() {
         petsRepository: pets,
         consultationsRepository: consultations,
         externalProfilesService: external,
+        historyAccessRepository: FakeHistoryAccessRepository(),
         medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),

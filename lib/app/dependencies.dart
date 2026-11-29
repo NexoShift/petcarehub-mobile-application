@@ -21,10 +21,13 @@ import '../medical_history/application/medical_history_store.dart';
 import '../medical_history/domain/repositories/medical_history_repository.dart';
 import '../medical_history/infrastructure/medical_history_api.dart';
 import '../profiles/application/clinic_patients_store.dart';
+import '../profiles/application/history_access_store.dart';
 import '../profiles/application/pets_store.dart';
 import '../profiles/application/profiles_store.dart';
+import '../profiles/domain/repositories/history_access_repository.dart';
 import '../profiles/domain/repositories/pets_repository.dart';
 import '../profiles/domain/repositories/profiles_repository.dart';
+import '../profiles/infrastructure/history_access_api.dart';
 import '../profiles/infrastructure/pets_api.dart';
 import '../profiles/infrastructure/profiles_api.dart';
 import '../shared/infrastructure/api_client.dart';
@@ -49,6 +52,7 @@ Widget buildApp({
   ExternalProfilesService? externalProfilesService,
   ClinicalExamsRepository? clinicalExamsRepository,
   MedicalHistoryRepository? medicalHistoryRepository,
+  HistoryAccessRepository? historyAccessRepository,
   SubscriptionsRepository? subscriptionsRepository,
   LinkLauncher? linkLauncher,
   ImagePickerService? imagePicker,
@@ -81,6 +85,9 @@ Widget buildApp({
     repository: clinicalExamsRepository ?? ClinicalExamsApi(apiClient),
   );
 
+  final historyAccessStore = HistoryAccessStore(
+    repository: historyAccessRepository ?? HistoryAccessApi(apiClient),
+  );
   final medicalHistoryStore = MedicalHistoryStore(
     repository: medicalHistoryRepository ?? MedicalHistoryApi(apiClient),
   );
@@ -100,6 +107,7 @@ Widget buildApp({
       clinicalExamsStore.clear();
       subscriptionStore.clear();
       medicalHistoryStore.clear();
+      historyAccessStore.clear();
     }
   });
 
@@ -118,6 +126,7 @@ Widget buildApp({
       ChangeNotifierProvider.value(value: clinicalExamsStore),
       ChangeNotifierProvider.value(value: subscriptionStore),
       ChangeNotifierProvider.value(value: medicalHistoryStore),
+      ChangeNotifierProvider.value(value: historyAccessStore),
     ],
     child: PetCareHubApp(router: router, useGoogleFonts: useGoogleFonts),
   );
