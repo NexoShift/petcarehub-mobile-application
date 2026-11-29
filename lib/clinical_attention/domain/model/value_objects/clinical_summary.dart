@@ -5,9 +5,17 @@ import 'treatment_status.dart';
 
 /// Tratamiento en curso con su avance: "Día 3 de 7".
 class TreatmentProgress {
-  const TreatmentProgress({required this.treatment, required this.day, this.totalDays});
+  const TreatmentProgress({
+    required this.treatment,
+    required this.consultation,
+    required this.day,
+    this.totalDays,
+  });
 
   final Treatment treatment;
+
+  /// La consulta donde se indicó (diagnóstico y recetas de ese plan).
+  final ClinicalConsultation consultation;
 
   /// Día actual del tratamiento, desde 1.
   final int day;
@@ -65,6 +73,7 @@ class ClinicalSummary {
         if (start.isAfter(today) || (end != null && end.isBefore(today))) continue;
         final candidate = TreatmentProgress(
           treatment: t,
+          consultation: c,
           day: today.difference(start).inDays + 1,
           totalDays: end == null ? null : end.difference(start).inDays + 1,
         );
