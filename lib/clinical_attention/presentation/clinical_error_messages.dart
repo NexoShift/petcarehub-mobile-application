@@ -8,6 +8,10 @@ String clinicalErrorMessage(ClinicalAttentionErrorCode code) => switch (code) {
   ClinicalAttentionErrorCode.petNotFound => 'La mascota indicada no existe.',
   ClinicalAttentionErrorCode.petNotPatient =>
     'La mascota no es paciente de tu clínica. Regístrala como paciente antes de crear la consulta.',
+  ClinicalAttentionErrorCode.petHasOpenConsultation =>
+    'Esta mascota ya tiene una consulta abierta. Continúala, o finalízala o cancélala antes de abrir otra.',
+  ClinicalAttentionErrorCode.petArchived =>
+    'El dueño archivó esta mascota: no se pueden abrir consultas nuevas.',
   ClinicalAttentionErrorCode.consultationNotFound => 'La consulta no existe.',
   ClinicalAttentionErrorCode.invalidConsultationState =>
     'La consulta ya cambió de estado. Vuelve a cargarla.',

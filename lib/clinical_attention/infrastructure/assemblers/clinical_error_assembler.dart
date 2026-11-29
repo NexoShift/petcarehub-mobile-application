@@ -15,11 +15,24 @@ abstract final class ClinicalErrorAssembler {
     401 => const ClinicalAttentionException(ClinicalAttentionErrorCode.sessionExpired),
     403 => const ClinicalAttentionException(ClinicalAttentionErrorCode.notAllowed),
     404 => ClinicalAttentionException(notFound),
-    409 => _conflict(conflict, error.details),
+    409 => _openOrArchived(error.message) ?? _conflict(conflict, error.details),
     // Al crear: la mascota existe, pero no es paciente de la clínica.
     422 => const ClinicalAttentionException(ClinicalAttentionErrorCode.petNotPatient),
     _ => const ClinicalAttentionException(ClinicalAttentionErrorCode.unexpected),
   };
+
+  /// Al crear, el 409 puede significar que ya hay una consulta abierta o que la
+  /// mascota está archivada; el backend lo dice en el mensaje.
+  static ClinicalAttentionException? _openOrArchived(String message) {
+    final text = message.toLowerCase();
+    if (text.contains('open clinical consultation')) {
+      return const ClinicalAttentionException(ClinicalAttentionErrorCode.petHasOpenConsultation);
+    }
+    if (text.contains('is archived')) {
+      return const ClinicalAttentionException(ClinicalAttentionErrorCode.petArchived);
+    }
+    return null;
+  }
 
   /// Completar responde 409 con lo pendiente; sin detalle, la consulta cambió de estado.
   static ClinicalAttentionException _conflict(
