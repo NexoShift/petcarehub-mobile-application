@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../clinical_attention/presentation/widgets/pet_consultations_section.dart';
 import '../../../../clinical_exams/presentation/widgets/pet_clinical_exams_section.dart';
+import '../../../../medical_history/presentation/widgets/medical_history_section.dart';
 import '../../../../shared/domain/api_error.dart';
 import '../../../../shared/presentation/formatters.dart';
 import '../../../../shared/presentation/theme/app_colors.dart';
@@ -160,6 +161,15 @@ class _PetDetailViewState extends State<PetDetailView> {
                           _BiologicalRecord(pet: detail.pet),
                           const SizedBox(height: 24),
                           _Clinics(clinics: detail.clinics, isOwner: widget.canEdit),
+                          const SizedBox(height: 24),
+                          MedicalHistorySection(
+                            petId: widget.petId,
+                            onOpen: () => context.push(
+                              widget.canEdit
+                                  ? AppRoutes.petMedicalHistory(widget.petId)
+                                  : AppRoutes.patientMedicalHistory(widget.petId),
+                            ),
+                          ),
                           const SizedBox(height: 24),
                           PetConsultationsSection(
                             petId: widget.petId,

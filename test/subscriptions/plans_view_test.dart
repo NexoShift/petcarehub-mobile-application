@@ -14,7 +14,10 @@ void main() {
   late FakeSubscriptionsRepository subscriptions;
   late FakeLinkLauncher launcher;
 
+  late FakeMedicalHistoryRepository medicalHistory;
+
   setUp(() {
+    medicalHistory = FakeMedicalHistoryRepository();
     auth = FakeAuthRepository()
       ..addAccount('Secreta123', ownerSession())
       ..addAccount('Secreta123', clinicMemberSession());
@@ -37,6 +40,7 @@ void main() {
         profilesRepository: profiles,
         petsRepository: FakePetsRepository(),
         consultationsRepository: FakeConsultationsRepository(),
+        medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: subscriptions,
         linkLauncher: launcher,
         imagePicker: FakeImagePicker(),

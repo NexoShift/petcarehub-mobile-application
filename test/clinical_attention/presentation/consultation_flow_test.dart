@@ -20,7 +20,10 @@ void main() {
   late FakeConsultationsRepository consultations;
   late FakeExternalProfilesService external;
 
+  late FakeMedicalHistoryRepository medicalHistory;
+
   setUp(() {
+    medicalHistory = FakeMedicalHistoryRepository();
     auth = FakeAuthRepository()
       ..addAccount('Secreta123', ownerSession())
       ..addAccount('Secreta123', clinicMemberSession());
@@ -48,6 +51,7 @@ void main() {
         petsRepository: pets,
         consultationsRepository: consultations,
         externalProfilesService: external,
+        medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),
