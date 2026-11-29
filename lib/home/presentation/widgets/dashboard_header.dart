@@ -4,6 +4,7 @@ import '../../../shared/presentation/theme/app_colors.dart';
 import '../../../shared/presentation/widgets/profile_avatar.dart';
 
 /// Encabezado del dashboard: avatar, rol y saludo ("Dueño de mascota / ¡Hola, Roberto!").
+/// Tocar el avatar abre "Mi perfil".
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     super.key,
@@ -12,6 +13,8 @@ class DashboardHeader extends StatelessWidget {
     this.imageUrl,
     this.initials,
     this.dark = false,
+    this.onAvatarTap,
+    this.trailing = const [],
   });
 
   final String role;
@@ -19,13 +22,24 @@ class DashboardHeader extends StatelessWidget {
   final String? imageUrl;
   final String? initials;
   final bool dark;
+  final VoidCallback? onAvatarTap;
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        ProfileAvatar(radius: 22, imageUrl: imageUrl, initials: initials),
+        Semantics(
+          button: onAvatarTap != null,
+          label: onAvatarTap == null ? null : 'Mi perfil',
+          child: InkResponse(
+            key: onAvatarTap == null ? null : const Key('profile.open'),
+            onTap: onAvatarTap,
+            radius: 28,
+            child: ProfileAvatar(radius: 22, imageUrl: imageUrl, initials: initials),
+          ),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -48,6 +62,7 @@ class DashboardHeader extends StatelessWidget {
             ],
           ),
         ),
+        ...trailing,
       ],
     );
   }
