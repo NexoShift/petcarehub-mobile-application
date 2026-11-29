@@ -6,6 +6,8 @@ import '../model/commands/reevaluate_diagnosis_command.dart';
 import '../model/commands/register_anamnesis_command.dart';
 import '../model/commands/register_diagnosis_command.dart';
 import '../model/commands/register_physiological_assessment_command.dart';
+import '../model/commands/register_prescription_command.dart';
+import '../model/commands/register_treatment_command.dart';
 
 /// Puerto de consultas clínicas. Igual que la API, cada operación devuelve la
 /// consulta completa. Los fallos se lanzan como ClinicalAttentionException.
@@ -30,6 +32,10 @@ abstract interface class ConsultationsRepository {
   Future<ClinicalConsultation> registerDiagnosis(RegisterDiagnosisCommand command);
 
   Future<ClinicalConsultation> reevaluateDiagnosis(ReevaluateDiagnosisCommand command);
+
+  Future<ClinicalConsultation> registerTreatment(RegisterTreatmentCommand command);
+
+  Future<ClinicalConsultation> registerPrescription(RegisterPrescriptionCommand command);
 
   Future<ClinicalConsultation> complete(int consultationId);
 

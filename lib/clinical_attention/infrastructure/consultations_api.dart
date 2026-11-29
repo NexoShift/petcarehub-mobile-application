@@ -9,6 +9,8 @@ import '../domain/model/commands/reevaluate_diagnosis_command.dart';
 import '../domain/model/commands/register_anamnesis_command.dart';
 import '../domain/model/commands/register_diagnosis_command.dart';
 import '../domain/model/commands/register_physiological_assessment_command.dart';
+import '../domain/model/commands/register_prescription_command.dart';
+import '../domain/model/commands/register_treatment_command.dart';
 import '../domain/repositories/consultations_repository.dart';
 import 'assemblers/clinical_consultation_assembler.dart';
 import 'assemblers/clinical_error_assembler.dart';
@@ -86,6 +88,22 @@ class ConsultationsApi implements ConsultationsRepository {
       body: ClinicalRequestAssembler.reevaluation(command),
     ),
     conflict: ClinicalAttentionErrorCode.diagnosisConflict,
+  );
+
+  @override
+  Future<ClinicalConsultation> registerTreatment(RegisterTreatmentCommand command) => _read(
+    () => _client.post(
+      '$_path/${command.consultationId}/treatments',
+      body: ClinicalRequestAssembler.treatment(command),
+    ),
+  );
+
+  @override
+  Future<ClinicalConsultation> registerPrescription(RegisterPrescriptionCommand command) => _read(
+    () => _client.post(
+      '$_path/${command.consultationId}/prescriptions',
+      body: ClinicalRequestAssembler.prescription(command),
+    ),
   );
 
   @override

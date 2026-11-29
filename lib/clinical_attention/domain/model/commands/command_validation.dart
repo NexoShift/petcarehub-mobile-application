@@ -21,6 +21,10 @@ abstract final class CommandValidation {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  /// Lista con al menos 1 y como máximo [maxItems] elementos.
+  static List<T> requireItems<T>(List<T> values, int maxItems) =>
+      values.isEmpty || values.length > maxItems ? _fail() : List.unmodifiable(values);
+
   /// Recorta cada elemento, quita vacíos y repetidos, y valida cantidad y tamaño.
   static List<String> cleanList(
     Iterable<String> values, {

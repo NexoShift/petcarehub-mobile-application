@@ -6,6 +6,9 @@ enum ClinicalAttentionErrorCode {
   invalidRequest,
   invalidVitalSigns,
   invalidCancellation,
+
+  /// La fecha de fin del tratamiento es anterior a la de inicio.
+  invalidTreatmentDates,
   petNotFound,
   petNotPatient,
 

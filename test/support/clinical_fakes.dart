@@ -8,16 +8,21 @@ import 'package:petcare_mobile_application/clinical_attention/domain/model/comma
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_anamnesis_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_diagnosis_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_physiological_assessment_command.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_prescription_command.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_treatment_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/anamnesis.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/clinical_finding.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/diagnosis.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/physiological_assessment.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/prescription.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/treatment.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/attending_staff.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/consultation_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/consulting_room_snapshot.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/diagnosis_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/diagnosis_type.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/patient_snapshot.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/treatment_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/vital_signs.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/repositories/consultations_repository.dart';
 
@@ -84,6 +89,8 @@ ClinicalConsultation consultation({
   List<PhysiologicalAssessment> assessments = const [],
   List<ClinicalFinding> findings = const [],
   List<Diagnosis> diagnoses = const [],
+  List<Treatment> treatments = const [],
+  List<Prescription> prescriptions = const [],
   String? cancellationReason,
 }) => ClinicalConsultation(
   id: id,
@@ -101,6 +108,8 @@ ClinicalConsultation consultation({
   physiologicalAssessments: assessments,
   findings: findings,
   diagnoses: diagnoses,
+  treatments: treatments,
+  prescriptions: prescriptions,
 );
 
 /// Consultas en memoria, con las mismas reglas de estado del backend.
@@ -221,6 +230,55 @@ class FakeConsultationsRepository implements ConsultationsRepository {
   );
 
   @override
+  Future<ClinicalConsultation> registerTreatment(RegisterTreatmentCommand command) => _update(
+    command.consultationId,
+    (c) => _copy(
+      c,
+      treatments: [
+        ...c.treatments,
+        Treatment(
+          id: _nextId++,
+          description: command.description,
+          instruction: command.instruction,
+          startDate: command.startDate,
+          endDate: command.endDate,
+          status: TreatmentStatus.active,
+          prescribedByVeterinarianId: 7,
+          createdAt: fixedNow,
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Future<ClinicalConsultation> registerPrescription(RegisterPrescriptionCommand command) => _update(
+    command.consultationId,
+    (c) => _copy(
+      c,
+      prescriptions: [
+        ...c.prescriptions,
+        Prescription(
+          id: _nextId++,
+          issuedAt: fixedNow,
+          generalInstruction: command.generalInstruction,
+          prescribedByVeterinarianId: 7,
+          medications: [
+            for (final m in command.medications)
+              Medication(
+                id: _nextId++,
+                name: m.name,
+                dosage: m.dosage,
+                frequency: m.frequency,
+                duration: m.duration,
+                indication: m.indication,
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  @override
   Future<ClinicalConsultation> registerDiagnosis(RegisterDiagnosisCommand command) => _update(
     command.consultationId,
     (c) => _copy(
@@ -332,6 +390,8 @@ class FakeConsultationsRepository implements ConsultationsRepository {
     List<PhysiologicalAssessment>? assessments,
     List<ClinicalFinding>? findings,
     List<Diagnosis>? diagnoses,
+    List<Treatment>? treatments,
+    List<Prescription>? prescriptions,
     DateTime? completedAt,
     DateTime? cancelledAt,
     String? cancellationReason,
@@ -351,6 +411,8 @@ class FakeConsultationsRepository implements ConsultationsRepository {
     physiologicalAssessments: assessments ?? c.physiologicalAssessments,
     findings: findings ?? c.findings,
     diagnoses: diagnoses ?? c.diagnoses,
+    treatments: treatments ?? c.treatments,
+    prescriptions: prescriptions ?? c.prescriptions,
   );
 }
 

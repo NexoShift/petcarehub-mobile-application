@@ -9,6 +9,8 @@ import '../domain/model/commands/reevaluate_diagnosis_command.dart';
 import '../domain/model/commands/register_anamnesis_command.dart';
 import '../domain/model/commands/register_diagnosis_command.dart';
 import '../domain/model/commands/register_physiological_assessment_command.dart';
+import '../domain/model/commands/register_prescription_command.dart';
+import '../domain/model/commands/register_treatment_command.dart';
 import '../domain/model/value_objects/pending_item.dart';
 import '../domain/repositories/consultations_repository.dart';
 import 'consultations_store.dart';
@@ -86,6 +88,12 @@ class ConsultationWorkspaceStore extends ChangeNotifier {
 
   Future<bool> reevaluateDiagnosis(ReevaluateDiagnosisCommand command) =>
       _save(() => _repository.reevaluateDiagnosis(command));
+
+  Future<bool> registerTreatment(RegisterTreatmentCommand command) =>
+      _save(() => _repository.registerTreatment(command));
+
+  Future<bool> registerPrescription(RegisterPrescriptionCommand command) =>
+      _save(() => _repository.registerPrescription(command));
 
   Future<bool> complete(int consultationId) => _save(() => _repository.complete(consultationId));
 

@@ -6,6 +6,8 @@ import '../../domain/model/commands/reevaluate_diagnosis_command.dart';
 import '../../domain/model/commands/register_anamnesis_command.dart';
 import '../../domain/model/commands/register_diagnosis_command.dart';
 import '../../domain/model/commands/register_physiological_assessment_command.dart';
+import '../../domain/model/commands/register_prescription_command.dart';
+import '../../domain/model/commands/register_treatment_command.dart';
 
 /// Convierte los commands en el cuerpo JSON que espera la API.
 abstract final class ClinicalRequestAssembler {
@@ -51,6 +53,33 @@ abstract final class ClinicalRequestAssembler {
 
   static Map<String, Object?> reevaluation(ReevaluateDiagnosisCommand command) =>
       _content(command.content);
+
+  static Map<String, Object?> treatment(RegisterTreatmentCommand command) => {
+    'description': command.description,
+    'instruction': command.instruction,
+    'startDate': localDate(command.startDate),
+    'endDate': command.endDate == null ? null : localDate(command.endDate!),
+  };
+
+  static Map<String, Object?> prescription(RegisterPrescriptionCommand command) => {
+    'generalInstruction': command.generalInstruction,
+    'medications': [
+      for (final m in command.medications)
+        {
+          'name': m.name,
+          'dosage': m.dosage,
+          'frequency': m.frequency,
+          'duration': m.duration,
+          'indication': m.indication,
+        },
+    ],
+  };
+
+  /// LocalDate del backend: 2026-11-27.
+  static String localDate(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
 
   static Map<String, Object?> cancellation(CancelClinicalConsultationCommand command) => {
     'reason': command.reason,

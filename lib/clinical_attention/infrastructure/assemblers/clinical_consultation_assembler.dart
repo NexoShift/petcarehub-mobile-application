@@ -3,12 +3,15 @@ import '../../domain/model/entities/anamnesis.dart';
 import '../../domain/model/entities/clinical_finding.dart';
 import '../../domain/model/entities/diagnosis.dart';
 import '../../domain/model/entities/physiological_assessment.dart';
+import '../../domain/model/entities/prescription.dart';
+import '../../domain/model/entities/treatment.dart';
 import '../../domain/model/value_objects/body_system.dart';
 import '../../domain/model/value_objects/consultation_status.dart';
 import '../../domain/model/value_objects/diagnosis_status.dart';
 import '../../domain/model/value_objects/diagnosis_type.dart';
 import '../../domain/model/value_objects/finding_severity.dart';
 import '../../domain/model/value_objects/hydration_status.dart';
+import '../../domain/model/value_objects/treatment_status.dart';
 import '../../domain/model/value_objects/vital_signs.dart';
 
 /// Convierte ClinicalConsultationResource (JSON) en el agregado de dominio.
@@ -35,6 +38,36 @@ abstract final class ClinicalConsultationAssembler {
     physiologicalAssessments: _list(json['physiologicalAssessments'], physiologicalAssessment),
     findings: _list(json['findings'], clinicalFinding),
     diagnoses: _list(json['diagnoses'], diagnosis),
+    treatments: _list(json['treatments'], treatment),
+    prescriptions: _list(json['prescriptions'], prescription),
+  );
+
+  static Treatment treatment(Map<String, dynamic> json) => Treatment(
+    id: _int(json['id']) ?? 0,
+    description: json['description'] as String? ?? '',
+    instruction: json['instruction'] as String? ?? '',
+    startDate: _requiredDate(json['startDate']),
+    endDate: _date(json['endDate']),
+    status: TreatmentStatus.fromApi(json['status'] as String?),
+    prescribedByVeterinarianId: _int(json['prescribedByVeterinarianId']),
+    createdAt: _requiredDate(json['createdAt']),
+  );
+
+  static Prescription prescription(Map<String, dynamic> json) => Prescription(
+    id: _int(json['id']) ?? 0,
+    issuedAt: _requiredDate(json['issuedAt']),
+    generalInstruction: json['generalInstruction'] as String?,
+    medications: _list(json['medications'], medication),
+    prescribedByVeterinarianId: _int(json['prescribedByVeterinarianId']),
+  );
+
+  static Medication medication(Map<String, dynamic> json) => Medication(
+    id: _int(json['id']) ?? 0,
+    name: json['name'] as String? ?? '',
+    dosage: json['dosage'] as String? ?? '',
+    frequency: json['frequency'] as String? ?? '',
+    duration: json['duration'] as String? ?? '',
+    indication: json['indication'] as String?,
   );
 
   static Anamnesis anamnesis(Map<String, dynamic> json) => Anamnesis(
