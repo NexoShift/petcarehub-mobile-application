@@ -240,6 +240,26 @@ void main() {
       );
     });
 
+    test('409 al crear: ya hay una consulta abierta o la mascota está archivada (backend 2.1.0)', () async {
+      final command = CreateClinicalConsultationCommand(petId: 9, clinicId: 5, reason: 'Tos');
+      await expectLater(
+        api(
+          status: 409,
+          body: {
+            'message': 'Pet 9 already has an open clinical consultation. Complete or cancel it before opening a new one',
+          },
+        ).create(command),
+        throwsCode(ClinicalAttentionErrorCode.petHasOpenConsultation),
+      );
+      await expectLater(
+        api(
+          status: 409,
+          body: {'message': 'Pet 9 is archived by its owner: no new consultation can be opened'},
+        ).create(command),
+        throwsCode(ClinicalAttentionErrorCode.petArchived),
+      );
+    });
+
     test('400, 401, 403 y 500', () async {
       for (final (status, code) in [
         (400, ClinicalAttentionErrorCode.invalidRequest),

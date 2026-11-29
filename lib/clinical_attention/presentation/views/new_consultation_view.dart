@@ -7,6 +7,7 @@ import '../../../shared/presentation/widgets/error_banner.dart';
 import '../../../shared/presentation/widgets/labeled_field.dart';
 import '../../../shared/presentation/widgets/primary_button.dart';
 import '../../application/consultation_workspace_store.dart';
+import '../../application/consultations_store.dart';
 import '../../application/patient_directory_store.dart';
 import '../../domain/model/clinical_attention_exception.dart';
 import '../../domain/model/commands/create_clinical_consultation_command.dart';
@@ -88,6 +89,17 @@ class _NewConsultationViewState extends State<NewConsultationView> {
       return;
     }
     if (await store.create(command) && mounted) widget.onCreated(store.consultation!.id);
+  }
+
+  /// 409 de consulta abierta: busca la que está creada o en curso y la abre.
+  Future<void> _openExisting() async {
+    final petId = _patient?.petId;
+    if (petId == null) return;
+    final consultations = context.read<ConsultationsStore>();
+    await consultations.loadForPet(petId, force: true);
+    if (!mounted) return;
+    final open = consultations.consultationsOf(petId)?.where((c) => !c.isClosed).firstOrNull;
+    if (open != null) widget.onCreated(open.id);
   }
 
   @override
@@ -192,6 +204,16 @@ class _NewConsultationViewState extends State<NewConsultationView> {
             if (store.error != null) ...[
               const SizedBox(height: 12),
               ErrorBanner(clinicalErrorMessage(store.error!)),
+              if (store.error == ClinicalAttentionErrorCode.petHasOpenConsultation)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('consultation.openExisting'),
+                    onPressed: _openExisting,
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Ir a la consulta abierta'),
+                  ),
+                ),
             ],
             const SizedBox(height: 16),
             PrimaryButton(

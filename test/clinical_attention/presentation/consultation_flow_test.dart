@@ -294,6 +294,21 @@ void main() {
     expect(find.text('Control'), findsOneWidget);
   });
 
+  testWidgets('si la mascota ya tiene una consulta abierta, lo dice y lleva a esa consulta', (
+    tester,
+  ) async {
+    consultations.add(consultation(id: 42, reason: 'Vómitos', status: ConsultationStatus.inProgress));
+    await pumpApp(tester, token: 'jwt-vet');
+    await tapOn(tester, find.text('Max'));
+    await tapKey(tester, 'pet.newConsultation');
+    await type(tester, 'consultation.reason', 'Control');
+    await tapKey(tester, 'consultation.submit');
+
+    expect(find.textContaining('ya tiene una consulta abierta'), findsOneWidget);
+    await tapKey(tester, 'consultation.openExisting');
+    expect(find.text('Consulta N.° 42'), findsOneWidget);
+  });
+
   testWidgets('consulta que no existe muestra el error y permite reintentar', (tester) async {
     consultations
       ..add(consultation(status: ConsultationStatus.inProgress))

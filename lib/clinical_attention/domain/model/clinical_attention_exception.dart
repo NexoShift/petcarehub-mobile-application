@@ -8,6 +8,13 @@ enum ClinicalAttentionErrorCode {
   invalidCancellation,
   petNotFound,
   petNotPatient,
+
+  /// La mascota ya tiene una consulta abierta (creada o en curso): backend 2.1.0
+  /// permite una sola a la vez.
+  petHasOpenConsultation,
+
+  /// El dueño archivó la mascota: no se abren consultas nuevas.
+  petArchived,
   consultationNotFound,
   invalidConsultationState,
   incompleteConsultation,

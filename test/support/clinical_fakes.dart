@@ -142,6 +142,10 @@ class FakeConsultationsRepository implements ConsultationsRepository {
     _throwIfQueued();
     writes++;
     lastCreate = command;
+    // Misma regla que el backend 2.1.0: una sola consulta abierta por mascota.
+    if ((byPet[command.petId] ?? const []).any((c) => !c.isClosed)) {
+      throw const ClinicalAttentionException(ClinicalAttentionErrorCode.petHasOpenConsultation);
+    }
     final created = consultation(
       id: _nextId++,
       petId: command.petId,
