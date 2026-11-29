@@ -28,6 +28,9 @@ import '../widgets/finding_form_sheet.dart';
 import '../widgets/findings_section.dart';
 import '../widgets/patient_card.dart';
 import '../widgets/phase_stepper.dart';
+import '../widgets/prescription_form_sheet.dart';
+import '../widgets/therapeutic_plan_section.dart';
+import '../widgets/treatment_form_sheet.dart';
 
 /// Registro de una consulta, fase por fase (MM-14 a MM-19). Una consulta
 /// finalizada o cancelada es un registro cerrado y se muestra de solo lectura.
@@ -351,6 +354,14 @@ class _ConsultationWorkspaceViewState extends State<ConsultationWorkspaceView> {
                   onAddSecondary: () => _addSecondaryDiagnosis(consultation),
                   onReevaluate: (diagnosis) => _reevaluate(consultation, diagnosis),
                 ),
+                const SizedBox(height: 12),
+                // Plan terapéutico (la "P" del SOAP): opcional para finalizar.
+                TherapeuticPlanSection(
+                  treatments: consultation.treatments,
+                  prescriptions: consultation.prescriptions,
+                  onAddTreatment: store.isSaving ? null : () => _addTreatment(consultation),
+                  onAddPrescription: store.isSaving ? null : () => _addPrescription(consultation),
+                ),
               ]),
               phase([
                 CompletionPanel(
@@ -371,6 +382,22 @@ class _ConsultationWorkspaceViewState extends State<ConsultationWorkspaceView> {
     builder: (_) => FindingFormSheet(
       consultationId: consultation.id,
       onSubmit: (build) => _send(build, _store.addClinicalFinding, 'Hallazgo agregado'),
+    ),
+  );
+
+  Future<void> _addTreatment(ClinicalConsultation consultation) => showClinicalFormSheet(
+    context,
+    builder: (_) => TreatmentFormSheet(
+      consultationId: consultation.id,
+      onSubmit: (build) => _send(build, _store.registerTreatment, 'Tratamiento agregado'),
+    ),
+  );
+
+  Future<void> _addPrescription(ClinicalConsultation consultation) => showClinicalFormSheet(
+    context,
+    builder: (_) => PrescriptionFormSheet(
+      consultationId: consultation.id,
+      onSubmit: (build) => _send(build, _store.registerPrescription, 'Receta emitida'),
     ),
   );
 

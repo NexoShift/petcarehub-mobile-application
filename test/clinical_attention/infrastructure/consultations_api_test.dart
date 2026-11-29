@@ -12,11 +12,14 @@ import 'package:petcare_mobile_application/clinical_attention/domain/model/comma
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_anamnesis_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_diagnosis_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_physiological_assessment_command.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_prescription_command.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/commands/register_treatment_command.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/body_system.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/diagnosis_type.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/finding_severity.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/hydration_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/pending_item.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/treatment_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/vital_signs.dart';
 import 'package:petcare_mobile_application/clinical_attention/infrastructure/consultations_api.dart';
 import 'package:petcare_mobile_application/iam/infrastructure/session_storage.dart';
@@ -62,6 +65,89 @@ void main() {
     final list = await api(body: [consultationJson]).getByPet(1);
     expectSent('GET', '/pets/1/clinical-consultations');
     expect(list.single.id, 8);
+  });
+
+  test('registra un tratamiento con fechas LocalDate y lee el plan terapéutico', () async {
+    final updated = await api(
+      status: 201,
+      body: {
+        ...consultationJson,
+        'treatments': [
+          {
+            'id': 4,
+            'description': 'Baños medicados',
+            'instruction': 'Dos veces por semana',
+            'startDate': '2026-11-27',
+            'endDate': '2026-12-11',
+            'status': 'ACTIVE',
+            'prescribedByVeterinarianId': 7,
+            'createdAt': '2026-11-27T15:00:00Z',
+          },
+        ],
+        'prescriptions': [
+          {
+            'id': 6,
+            'issuedAt': '2026-11-27T15:05:00Z',
+            'generalInstruction': 'Volver en 7 días',
+            'prescribedByVeterinarianId': 7,
+            'medications': [
+              {
+                'id': 9,
+                'name': 'Amoxicilina',
+                'dosage': '250 mg',
+                'frequency': 'Cada 12 horas',
+                'duration': '7 días',
+                'indication': 'Con comida',
+              },
+            ],
+          },
+        ],
+      },
+    ).registerTreatment(
+      RegisterTreatmentCommand(
+        consultationId: 8,
+        description: 'Baños medicados',
+        instruction: 'Dos veces por semana',
+        startDate: DateTime(2026, 11, 27),
+        endDate: DateTime(2026, 12, 11),
+      ),
+    );
+    expectSent('POST', '/clinical-consultations/8/treatments', {
+      'description': 'Baños medicados',
+      'instruction': 'Dos veces por semana',
+      'startDate': '2026-11-27',
+      'endDate': '2026-12-11',
+    });
+    expect(updated.treatments.single.status, TreatmentStatus.active);
+    expect(updated.treatments.single.endDate, DateTime(2026, 12, 11));
+    final prescription = updated.prescriptions.single;
+    expect(prescription.generalInstruction, 'Volver en 7 días');
+    expect(prescription.medications.single.indication, 'Con comida');
+    expect(updated.hasTherapeuticPlan, isTrue);
+  });
+
+  test('emite una receta con todos sus medicamentos', () async {
+    await api(status: 201).registerPrescription(
+      RegisterPrescriptionCommand(
+        consultationId: 8,
+        generalInstruction: 'Control en una semana',
+        medications: [
+          MedicationItem(name: 'Amoxicilina', dosage: '250 mg', frequency: 'Cada 12 horas', duration: '7 días'),
+        ],
+      ),
+    );
+    expectSent('POST', '/clinical-consultations/8/prescriptions', {
+      'generalInstruction': 'Control en una semana',
+      'medications': [
+        {
+          'name': 'Amoxicilina',
+          'dosage': '250 mg',
+          'frequency': 'Cada 12 horas',
+          'duration': '7 días',
+          'indication': null,
+        },
+      ],
+    });
   });
 
   test('obtiene, inicia y finaliza', () async {

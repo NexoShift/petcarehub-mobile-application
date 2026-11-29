@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:petcare_mobile_application/app/dependencies.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/clinical_attention_exception.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/anamnesis.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/prescription.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/entities/treatment.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/consultation_status.dart';
 import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/diagnosis_status.dart';
+import 'package:petcare_mobile_application/clinical_attention/domain/model/value_objects/treatment_status.dart';
 import 'package:petcare_mobile_application/iam/infrastructure/session_storage.dart';
 
 import '../../support/fakes.dart';
@@ -368,6 +371,96 @@ void main() {
     );
     expect(find.text('Reevaluar'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el veterinario indica un tratamiento y emite una receta en el diagnóstico', (
+    tester,
+  ) async {
+    consultations.add(
+      consultation(
+        status: ConsultationStatus.inProgress,
+        anamnesis: anamnesis(),
+        assessments: [assessment()],
+        diagnoses: [diagnosis()],
+      ),
+    );
+    await pumpApp(tester, token: 'jwt-vet');
+    await openWorkspace(tester);
+    await tapKey(tester, 'phase.diagnosis');
+
+    await tapKey(tester, 'treatments.add');
+    await tapKey(tester, 'clinicalSheet.submit');
+    expect(find.text('Describe el tratamiento.'), findsOneWidget);
+    await type(tester, 'treatment.description', 'Baños con clorhexidina');
+    await type(tester, 'treatment.instruction', 'Dos veces por semana');
+    await tapKey(tester, 'clinicalSheet.submit');
+    expect(find.text('Baños con clorhexidina'), findsOneWidget);
+    expect(find.text('Activo'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+
+    await tapKey(tester, 'prescriptions.add');
+    await type(tester, 'prescription.name.0', 'Amoxicilina');
+    await type(tester, 'prescription.dosage.0', '250 mg');
+    await type(tester, 'prescription.frequency.0', 'Cada 12 h');
+    await type(tester, 'prescription.duration.0', '7 días');
+    await tapKey(tester, 'prescription.addMedication');
+    await type(tester, 'prescription.name.1', 'Prednisolona');
+    await tapKey(tester, 'clinicalSheet.submit');
+    expect(find.text('Indica la dosis.'), findsOneWidget, reason: 'el segundo medicamento está incompleto');
+    await tapKey(tester, 'prescription.remove.1');
+    await type(tester, 'prescription.generalInstruction', 'Control en 7 días');
+    await tapKey(tester, 'clinicalSheet.submit');
+
+    final saved = consultations.byPet[1]!.single;
+    expect(saved.prescriptions.single.medications.single.name, 'Amoxicilina');
+    expect(saved.prescriptions.single.generalInstruction, 'Control en 7 días');
+    expect(find.text('Amoxicilina · 250 mg'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el dueño ve el tratamiento y la receta en el detalle de la consulta', (tester) async {
+    consultations.add(
+      consultation(
+        anamnesis: anamnesis(),
+        assessments: [assessment()],
+        diagnoses: [diagnosis()],
+        treatments: [
+          Treatment(
+            id: 3,
+            description: 'Baños con clorhexidina',
+            instruction: 'Dos veces por semana',
+            startDate: DateTime(2026, 11, 27),
+            endDate: DateTime(2026, 12, 11),
+            status: TreatmentStatus.active,
+            createdAt: DateTime(2026, 11, 27),
+          ),
+        ],
+        prescriptions: [
+          Prescription(
+            id: 4,
+            issuedAt: DateTime(2026, 11, 27, 10),
+            medications: const [
+              Medication(id: 5, name: 'Amoxicilina', dosage: '250 mg', frequency: 'Cada 12 h', duration: '7 días'),
+            ],
+          ),
+        ],
+      ),
+    );
+    await pumpApp(tester, token: 'jwt-owner');
+    await tester.scrollUntilVisible(
+      find.text('Historia clínica'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.text('Historia clínica'));
+    await tapOn(tester, find.text('Pododermatitis'));
+    await tester.scrollUntilVisible(
+      find.text('Amoxicilina · 250 mg'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Del 27 nov 2026 al 11 dic 2026'), findsOneWidget);
+    expect(find.byKey(const Key('prescriptions.add')), findsNothing);
   });
 
   testWidgets('pantalla pequeña con letra grande: ninguna fase se desborda', (tester) async {

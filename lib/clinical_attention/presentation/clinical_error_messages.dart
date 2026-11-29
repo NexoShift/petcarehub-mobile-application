@@ -5,6 +5,8 @@ String clinicalErrorMessage(ClinicalAttentionErrorCode code) => switch (code) {
   ClinicalAttentionErrorCode.invalidRequest => 'Revisa los datos ingresados.',
   ClinicalAttentionErrorCode.invalidVitalSigns => 'Revisa las constantes: peso hasta 500 kg, temperatura entre 30 y 45 °C y frecuencias mayores que 0.',
   ClinicalAttentionErrorCode.invalidCancellation => 'Indica el motivo de la cancelación.',
+  ClinicalAttentionErrorCode.invalidTreatmentDates =>
+    'La fecha de fin del tratamiento no puede ser anterior a la de inicio.',
   ClinicalAttentionErrorCode.petNotFound => 'La mascota indicada no existe.',
   ClinicalAttentionErrorCode.petNotPatient =>
     'La mascota no es paciente de tu clínica. Regístrala como paciente antes de crear la consulta.',

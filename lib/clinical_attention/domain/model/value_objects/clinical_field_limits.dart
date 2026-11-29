@@ -17,6 +17,15 @@ abstract final class ClinicalFieldLimits {
   static const maxDifferentialDiagnoses = 10;
   static const rationale = 2000;
   static const cancellationReason = 500;
+  static const treatmentDescription = 500;
+  static const treatmentInstruction = 500;
+  static const prescriptionInstruction = 500;
+  static const maxMedications = 15;
+  static const medicationName = 100;
+  static const medicationDosage = 50;
+  static const medicationFrequency = 50;
+  static const medicationDuration = 150;
+  static const medicationIndication = 500;
 }
 
 /// Rangos aceptados para las constantes fisiológicas.

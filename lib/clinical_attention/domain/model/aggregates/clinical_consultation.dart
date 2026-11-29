@@ -2,6 +2,8 @@ import '../entities/anamnesis.dart';
 import '../entities/clinical_finding.dart';
 import '../entities/diagnosis.dart';
 import '../entities/physiological_assessment.dart';
+import '../entities/prescription.dart';
+import '../entities/treatment.dart';
 import '../value_objects/consultation_status.dart';
 import '../value_objects/pending_item.dart';
 
@@ -29,6 +31,8 @@ class ClinicalConsultation {
     this.physiologicalAssessments = const [],
     this.findings = const [],
     this.diagnoses = const [],
+    this.treatments = const [],
+    this.prescriptions = const [],
   });
 
   final int id;
@@ -47,6 +51,10 @@ class ClinicalConsultation {
   final List<PhysiologicalAssessment> physiologicalAssessments;
   final List<ClinicalFinding> findings;
   final List<Diagnosis> diagnoses;
+
+  /// Plan terapéutico: tratamientos indicados y recetas emitidas en la consulta.
+  final List<Treatment> treatments;
+  final List<Prescription> prescriptions;
 
   /// Fecha que se muestra: la de cierre si terminó, si no la de creación.
   DateTime get date => completedAt ?? cancelledAt ?? createdAt;
@@ -84,4 +92,9 @@ class ClinicalConsultation {
   ];
 
   bool get canComplete => isInProgress && pendingItems.isEmpty;
+
+  /// Tratamientos y recetas solo con la consulta en curso (el backend responde 409 si no).
+  bool get canPrescribe => isInProgress;
+
+  bool get hasTherapeuticPlan => treatments.isNotEmpty || prescriptions.isNotEmpty;
 }
