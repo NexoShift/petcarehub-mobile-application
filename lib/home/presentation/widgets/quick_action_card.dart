@@ -26,6 +26,7 @@ class QuickActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final enabled = onTap != null;
+    final subtitleStyle = text.bodySmall?.copyWith(color: AppColors.textMuted);
     return Opacity(
       opacity: enabled ? 1 : 0.6,
       child: AppCard(
@@ -51,12 +52,50 @@ class QuickActionCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.navy),
             ),
-            Text(subtitle, style: text.bodySmall?.copyWith(color: AppColors.textMuted)),
+            // El subtítulo siempre reserva dos líneas: así todas las tarjetas miden lo
+            // mismo aunque un texto sea más largo que otro.
+            Stack(
+              children: [
+                Text('\n', maxLines: 2, style: subtitleStyle),
+                Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+              ],
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Las acciones rápidas en dos columnas, todas del mismo alto.
+class QuickActionsGrid extends StatelessWidget {
+  const QuickActionsGrid({super.key, required this.actions});
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 12.0;
+    return Column(
+      children: [
+        for (var i = 0; i < actions.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: gap),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: actions[i]),
+                const SizedBox(width: gap),
+                Expanded(child: i + 1 < actions.length ? actions[i + 1] : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
