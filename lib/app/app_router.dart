@@ -21,6 +21,7 @@ import '../profiles/presentation/views/my_profile_view.dart';
 import '../profiles/presentation/views/pets/pet_detail_view.dart';
 import '../profiles/presentation/views/pets/pet_form_view.dart';
 import '../profiles/presentation/views/pets/pet_list_view.dart';
+import '../subscriptions/presentation/views/plans_view.dart';
 import 'app_routes.dart';
 import 'boot_view.dart';
 
@@ -155,6 +156,7 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
           ),
         ],
       ),
+      GoRoute(path: AppRoutes.plans, builder: (_, _) => const PlansView()),
       GoRoute(
         path: '/clinical-exams/:examId',
         builder: (_, state) =>
@@ -207,6 +209,8 @@ String? resolveRedirect({
       if (location.startsWith(AppRoutes.consultations) && !session.isVeterinarian) {
         return AppRoutes.home;
       }
+      // 7. El plan lo gestiona el titular de la cuenta, no el vet agregado por la clínica.
+      if (location == AppRoutes.plans && session.isClinicMember) return AppRoutes.home;
       return null;
   }
 }
