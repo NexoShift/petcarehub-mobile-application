@@ -13,21 +13,23 @@ PetCare Hub Mobile Application is the Flutter app of PetCare Hub for **pet owner
 - **Navigation:** `go_router` 18 with route guards
 - **HTTP:** `http` + `http_parser` (JSON and multipart)
 - **Secure storage:** `flutter_secure_storage` (JWT)
-- **Device:** `image_picker` (camera and gallery), `url_launcher` (Stripe Checkout)
+- **Device:** `image_picker` (camera and gallery), `url_launcher` (Stripe Checkout), `google_sign_in` 7
+- **Deployment:** Firebase Hosting (web) and Firebase App Distribution (Android APK)
 - **Testing:** `flutter_test` (unit and widget tests with in-memory fakes)
 - **Backend:** PetCare Hub Platform **2.1.0** or later
 
 ---
 
-## Features (v1.1.0)
+## Features (v1.2.0)
 
 | Bounded context | Pet owner | Veterinarian |
 |---|---|---|
-| IAM | Sign up, sign in, password recovery and change | Sign in; mandatory change of the temporary password |
+| IAM | Sign up, sign in (also with Google), password recovery and change | Sign in (also with Google); mandatory change of the temporary password |
 | Profiles | Profile with photo, pets (create, edit, photo, archive and restore), shareable pet code | Clinic patients directory, register a patient with its pet code |
 | Subscriptions | Plans, payment with Stripe Checkout, cancel or resume renewal | (the clinic admin pays the clinic plan) |
 | Clinical Attention | Clinical history and read-only consultation detail with treatments and prescriptions | Consultation by phases (anamnesis, assessment, findings, diagnosis, treatments, prescriptions, completion) |
 | Clinical Exams | Exams and validated results | Request exams (indication required), upload photos, register and validate results |
+| AI Assistance | Chat with the AI assistant about the pet, skin photo analysis, monthly AI credits | Skin and X-ray analysis, also linked to the consultation in progress |
 | Medical History | Allergies, vaccinations and timeline; grants a clinic access to the full history for 1 to 72 hours and revokes it | Records allergies and vaccinations; sees whether the owner granted access |
 
 ---
@@ -47,6 +49,7 @@ The app is organized into bounded contexts following Layered Domain-Driven Desig
 ```text
 lib/
 ├── app/                 # Composition root (dependencies.dart), router, routes and guards
+├── ai_assistance/       # Owner assistant chat and image analysis
 ├── iam/                 # Identity and Access Management (session, sign in/up, passwords)
 ├── profiles/            # Profiles (pet owners, pets, clinics, veterinarians, patients)
 ├── subscriptions/       # Plans, subscription and Stripe Checkout
@@ -74,8 +77,9 @@ Settings are passed at build time with `--dart-define`:
 | Variable | Description | Example |
 |---|---|---|
 | `API_BASE_URL` | Backend base URL including `/api/v1` | `http://10.0.2.2:8080/api/v1` (Android emulator → your PC) |
+| `GOOGLE_WEB_CLIENT_ID` | Google **web** client ID (same as `GOOGLE_CLIENT_ID` in the backend) | `123-abc.apps.googleusercontent.com` |
 
-Without `API_BASE_URL` the app uses the PetCare Hub Platform deployed on Azure.
+Without `API_BASE_URL` the app uses the PetCare Hub Platform deployed on Azure. Without `GOOGLE_WEB_CLIENT_ID` the Google button is hidden; the deploy scripts require it.
 
 ---
 
@@ -83,7 +87,7 @@ Without `API_BASE_URL` the app uses the PetCare Hub Platform deployed on Azure.
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1 --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_ID.apps.googleusercontent.com
 ```
 
 Web (the backend must allow `http://localhost:5500` in `CORS_ALLOWED_ORIGINS`):
@@ -102,6 +106,28 @@ flutter test
 ```
 
 Tests never call the network: every repository has an in-memory fake in `test/support/`.
+
+---
+
+## Deployment (Firebase)
+
+One-time setup:
+
+1. Create the Firebase project and add an **Android** app (`com.nexoshift.petcarehub`) and a **Web** app.
+2. `npm install -g firebase-tools`, `firebase login` and `firebase use --add` (commit `.firebaserc`).
+3. In App Distribution create the `testers` group.
+4. Create the upload keystore and copy `android/key.properties.example` to `android/key.properties` (never committed).
+5. Google Cloud: an **Android** OAuth client with the package name and the keystore SHA-1; in the **web** client add `https://<project>.web.app` and `https://<project>.firebaseapp.com` to the authorized JavaScript origins.
+6. Backend: add both origins to `CORS_ALLOWED_ORIGINS`.
+
+Every release (from `main`, PowerShell):
+
+```powershell
+$env:API_BASE_URL = "https://<backend>/api/v1"
+$env:GOOGLE_WEB_CLIENT_ID = "<id>.apps.googleusercontent.com"
+.\scripts\deploy-web.ps1
+.\scripts\distribute-android.ps1 -FirebaseAppId 1:<number>:android:<id>
+```
 
 ---
 
