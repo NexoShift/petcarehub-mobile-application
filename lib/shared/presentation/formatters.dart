@@ -13,11 +13,14 @@ class Formatters {
   }
 
   /// 12 sep 2026, 10:45
-  static String dateTime(DateTime value) {
+  static String dateTime(DateTime value) => '${date(value)}, ${time(value)}';
+
+  /// 10:45
+  static String time(DateTime value) {
     final local = value.toLocal();
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
-    return '${date(value)}, $hour:$minute';
+    return '$hour:$minute';
   }
 
   /// "3 años", "1 año", "5 meses", "Menos de 1 mes".
