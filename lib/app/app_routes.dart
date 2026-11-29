@@ -32,6 +32,13 @@ class AppRoutes {
       '/pets/$petId/consultations/$consultationId';
   static String patientHistory(int petId) => '/patients/$petId/history';
 
+  static String petTreatments(int petId) => '/pets/$petId/treatments';
+
+  // AI Assistance: chat del dueño sobre su mascota.
+  static String petAssistant(int petId, {int? consultationId}) => consultationId == null
+      ? '/pets/$petId/assistant'
+      : '/pets/$petId/assistant?consultationId=$consultationId';
+
   // Medical History: alergias, vacunas y línea de tiempo.
   static String petMedicalHistory(int petId) => '/pets/$petId/medical-history';
   static String patientMedicalHistory(int petId) => '/patients/$petId/medical-history';

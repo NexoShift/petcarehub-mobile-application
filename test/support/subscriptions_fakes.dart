@@ -1,5 +1,6 @@
 import 'package:petcare_mobile_application/shared/domain/api_error.dart';
 import 'package:petcare_mobile_application/shared/infrastructure/link_launcher.dart';
+import 'package:petcare_mobile_application/subscriptions/domain/model/ai_credits.dart';
 import 'package:petcare_mobile_application/subscriptions/domain/model/checkout_session.dart';
 import 'package:petcare_mobile_application/subscriptions/domain/model/plan.dart';
 import 'package:petcare_mobile_application/subscriptions/domain/model/subscriber_type.dart';
@@ -75,6 +76,26 @@ class FakeSubscriptionsRepository implements SubscriptionsRepository {
   Subscription? current;
   final calls = <String>[];
   ApiError? checkoutError;
+
+  /// Créditos disponibles de cada tipo; el fake los descuenta al usarlos.
+  int llmAvailable = 50;
+  int visionAvailable = 20;
+
+  @override
+  Future<AiCredits> getAiCredits(int accountId) async {
+    if (!(current?.isActive ?? false)) {
+      throw const ApiError(status: 403, message: 'An active subscription is required');
+    }
+    return AiCredits(
+      llm: CreditBalance(limit: 50, reserved: 0, consumed: 50 - llmAvailable, available: llmAvailable),
+      computerVision: CreditBalance(
+        limit: 20,
+        reserved: 0,
+        consumed: 20 - visionAvailable,
+        available: visionAvailable,
+      ),
+    );
+  }
 
   @override
   Future<List<Plan>> getPlans(SubscriberType subscriberType) async =>

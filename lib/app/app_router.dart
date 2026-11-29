@@ -1,11 +1,13 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ai_assistance/presentation/views/owner_assistant_view.dart';
 import '../clinical_attention/presentation/views/clinical_history_view.dart';
 import '../clinical_attention/presentation/views/consultation_detail_view.dart';
 import '../clinical_attention/presentation/views/consultation_workspace_view.dart';
 import '../clinical_attention/presentation/views/consultations_view.dart';
 import '../clinical_attention/presentation/views/new_consultation_view.dart';
+import '../clinical_attention/presentation/views/pet_treatments_view.dart';
 import '../clinical_exams/presentation/views/clinical_exam_detail_view.dart';
 import '../home/presentation/views/home_shell.dart';
 import '../home/presentation/views/home_view.dart';
@@ -99,6 +101,23 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
                         ),
                       ),
                       GoRoute(
+                        path: 'treatments',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) => PetTreatmentsView(
+                          petId: petIdOf(state),
+                          onOpenConsultation: (id) =>
+                              context.push(AppRoutes.petConsultation(petIdOf(state), id)),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'assistant',
+                        parentNavigatorKey: rootKey,
+                        builder: (_, state) => OwnerAssistantView(
+                          petId: petIdOf(state),
+                          consultationId: int.tryParse(state.uri.queryParameters['consultationId'] ?? ''),
+                        ),
+                      ),
+                      GoRoute(
                         path: 'medical-history',
                         parentNavigatorKey: rootKey,
                         builder: (context, state) => MedicalHistoryView(
@@ -110,9 +129,15 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
                       GoRoute(
                         path: 'consultations/:consultationId',
                         parentNavigatorKey: rootKey,
-                        builder: (_, state) => ConsultationDetailView(
+                        builder: (context, state) => ConsultationDetailView(
                           petId: petIdOf(state),
                           consultationId: consultationIdOf(state),
+                          onAskAssistant: () => context.push(
+                            AppRoutes.petAssistant(
+                              petIdOf(state),
+                              consultationId: consultationIdOf(state),
+                            ),
+                          ),
                         ),
                       ),
                     ],

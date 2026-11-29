@@ -396,16 +396,18 @@ class _QuickActions extends StatelessWidget {
         subtitle: 'Línea de tiempo',
         onTap: pet == null ? null : () => context.push(AppRoutes.petHistory(pet!.id)),
       ),
-      const QuickActionCard(
+      QuickActionCard(
         icon: Icons.medication_outlined,
         title: 'Tratamientos',
         subtitle: 'Recetas activas',
+        onTap: pet == null ? null : () => context.push(AppRoutes.petTreatments(pet!.id)),
       ),
-      const QuickActionCard(
+      QuickActionCard(
         icon: Icons.auto_awesome,
         title: 'Explicar con IA',
         subtitle: 'Aclarar diagnósticos',
         highlighted: true,
+        onTap: pet == null ? null : () => context.push(AppRoutes.petAssistant(pet!.id)),
       ),
       const QuickActionCard(
         icon: Icons.center_focus_strong_outlined,

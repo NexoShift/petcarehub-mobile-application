@@ -162,6 +162,15 @@ class _PetDetailViewState extends State<PetDetailView> {
                             const SizedBox(height: 16),
                           ],
                           _BiologicalRecord(pet: detail.pet),
+                          if (widget.canEdit && !detail.pet.isArchived) ...[
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              key: const Key('pet.assistant'),
+                              onPressed: () => context.push(AppRoutes.petAssistant(widget.petId)),
+                              icon: const Icon(Icons.auto_awesome),
+                              label: const Text('Preguntar al asistente IA'),
+                            ),
+                          ],
                           const SizedBox(height: 24),
                           _Clinics(clinics: detail.clinics, isOwner: widget.canEdit),
                           const SizedBox(height: 24),

@@ -3,6 +3,9 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../ai_assistance/application/owner_assistant_store.dart';
+import '../ai_assistance/domain/repositories/ai_assistance_repository.dart';
+import '../ai_assistance/infrastructure/ai_assistance_api.dart';
 import '../clinical_attention/application/consultation_workspace_store.dart';
 import '../clinical_attention/application/consultations_store.dart';
 import '../clinical_attention/application/outbound_services/external_profiles_service.dart';
@@ -52,6 +55,7 @@ Widget buildApp({
   ExternalProfilesService? externalProfilesService,
   ClinicalExamsRepository? clinicalExamsRepository,
   MedicalHistoryRepository? medicalHistoryRepository,
+  AiAssistanceRepository? aiAssistanceRepository,
   HistoryAccessRepository? historyAccessRepository,
   SubscriptionsRepository? subscriptionsRepository,
   LinkLauncher? linkLauncher,
@@ -88,6 +92,8 @@ Widget buildApp({
   final historyAccessStore = HistoryAccessStore(
     repository: historyAccessRepository ?? HistoryAccessApi(apiClient),
   );
+  final aiRepo = aiAssistanceRepository ?? AiAssistanceApi(apiClient);
+  final ownerAssistantStore = OwnerAssistantStore(repository: aiRepo);
   final medicalHistoryStore = MedicalHistoryStore(
     repository: medicalHistoryRepository ?? MedicalHistoryApi(apiClient),
   );
@@ -108,6 +114,7 @@ Widget buildApp({
       subscriptionStore.clear();
       medicalHistoryStore.clear();
       historyAccessStore.clear();
+      ownerAssistantStore.clear();
     }
   });
 
@@ -127,6 +134,7 @@ Widget buildApp({
       ChangeNotifierProvider.value(value: subscriptionStore),
       ChangeNotifierProvider.value(value: medicalHistoryStore),
       ChangeNotifierProvider.value(value: historyAccessStore),
+      ChangeNotifierProvider.value(value: ownerAssistantStore),
     ],
     child: PetCareHubApp(router: router, useGoogleFonts: useGoogleFonts),
   );

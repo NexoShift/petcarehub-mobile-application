@@ -43,6 +43,7 @@ void main() {
         historyAccessRepository: FakeHistoryAccessRepository(),
         medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: subscriptions,
+        aiAssistanceRepository: FakeAiAssistanceRepository(),
         linkLauncher: launcher,
         imagePicker: FakeImagePicker(),
         useGoogleFonts: false,
