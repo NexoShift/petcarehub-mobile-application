@@ -134,12 +134,15 @@ void main() {
 
     expect(find.text('En sala de espera'), findsOneWidget);
     expect(find.textContaining('Control dermatológico', findRichText: true), findsOneWidget);
-    expect(find.text('Iniciar consulta'), findsOneWidget);
-    expect(find.text('Continuar consulta'), findsOneWidget);
+    // Tarjetas de paciente: Max espera (Iniciar) y Luna está en consulta (Continuar).
+    expect(find.descendant(of: find.byKey(const Key('patientCard.consult.1')), matching: find.text('Iniciar consulta')),
+        findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('patientCard.consult.2')), matching: find.text('Continuar')),
+        findsOneWidget);
     final attended = find.descendant(of: find.byKey(const Key('vetHome.attended')), matching: find.text('1'));
     expect(attended, findsOneWidget);
 
-    await tapOn(tester, find.byKey(const Key('vetHome.open.42')));
+    await tapOn(tester, find.byKey(const Key('patientCard.consult.2')));
     expect(find.text('Consulta N.° 42'), findsOneWidget);
   });
 

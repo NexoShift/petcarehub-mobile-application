@@ -228,6 +228,14 @@ class FakeProfilesRepository implements ProfilesRepository {
   @override
   Future<PetOwner?> findPetOwnerByUserId(int userId) async => petOwnersByUserId[userId];
 
+  /// Dueños que el veterinario puede consultar por id (tarjetas de paciente).
+  @override
+  Future<PetOwner> getPetOwner(int petOwnerId) async {
+    _throwIfQueued();
+    return petOwnersByUserId.values.where((o) => o.id == petOwnerId).firstOrNull ??
+        (throw const ApiError(status: 404, message: 'Pet owner not found'));
+  }
+
   @override
   Future<PetOwner> createPetOwner({
     required int userId,
