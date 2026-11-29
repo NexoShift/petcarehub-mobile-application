@@ -1,4 +1,4 @@
-package com.example.petcare_mobile_application
+package com.nexoshift.petcarehub
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,0 +1,5 @@
+# Copia este archivo como android/key.properties (no se sube a git) y completa:
+storeFile=C:/Users/TU_USUARIO/keys/petcarehub-upload.jks
+storePassword=
+keyAlias=petcarehub
+keyPassword=
