@@ -12,7 +12,10 @@ import '../support/fakes.dart';
 void main() {
   late FakePetsRepository pets;
 
+  late FakeMedicalHistoryRepository medicalHistory;
+
   setUp(() {
+    medicalHistory = FakeMedicalHistoryRepository();
     pets = FakePetsRepository()
       ..add(pet())
       ..add(pet(id: 2, name: 'Luna', species: Species.cat, code: 'PET-LUNA2345'));
@@ -30,6 +33,8 @@ void main() {
         petsRepository: pets,
         consultationsRepository: FakeConsultationsRepository(),
         clinicalExamsRepository: FakeClinicalExamsRepository(),
+        historyAccessRepository: FakeHistoryAccessRepository(),
+        medicalHistoryRepository: medicalHistory,
         subscriptionsRepository: FakeSubscriptionsRepository(),
         linkLauncher: FakeLinkLauncher(),
         imagePicker: FakeImagePicker(),

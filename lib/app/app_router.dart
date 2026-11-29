@@ -14,6 +14,7 @@ import '../iam/presentation/views/change_password_view.dart';
 import '../iam/presentation/views/sign_in_view.dart';
 import '../iam/presentation/views/sign_up_view.dart';
 import '../iam/presentation/views/welcome_view.dart';
+import '../medical_history/presentation/views/medical_history_view.dart';
 import '../profiles/application/profiles_store.dart';
 import '../profiles/presentation/views/complete_clinic_profile_view.dart';
 import '../profiles/presentation/views/complete_pet_owner_profile_view.dart';
@@ -98,6 +99,15 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
                         ),
                       ),
                       GoRoute(
+                        path: 'medical-history',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) => MedicalHistoryView(
+                          petId: petIdOf(state),
+                          onOpenConsultation: (id) =>
+                              context.push(AppRoutes.petConsultation(petIdOf(state), id)),
+                        ),
+                      ),
+                      GoRoute(
                         path: 'consultations/:consultationId',
                         parentNavigatorKey: rootKey,
                         builder: (_, state) => ConsultationDetailView(
@@ -152,6 +162,14 @@ GoRouter createRouter({required IamStore iam, required ProfilesStore profiles}) 
               onOpen: (consultation) => context.push(AppRoutes.consultation(consultation.id)),
               onRegister: () =>
                   context.push(AppRoutes.newConsultation(petId: petIdOf(state))),
+            ),
+          ),
+          GoRoute(
+            path: 'medical-history',
+            builder: (context, state) => MedicalHistoryView(
+              petId: petIdOf(state),
+              canRecordVaccinations: iam.session?.isVeterinarian ?? false,
+              onOpenConsultation: (id) => context.push(AppRoutes.consultation(id)),
             ),
           ),
         ],

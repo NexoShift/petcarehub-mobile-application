@@ -18,6 +18,8 @@ import 'package:petcare_mobile_application/shared/domain/picked_image.dart';
 import 'package:petcare_mobile_application/shared/infrastructure/image_picker_service.dart';
 
 export 'clinical_fakes.dart';
+export 'history_access_fakes.dart';
+export 'medical_history_fakes.dart';
 export 'subscriptions_fakes.dart';
 
 UserSession ownerSession({int userId = 1, String token = 'jwt-owner'}) => UserSession(

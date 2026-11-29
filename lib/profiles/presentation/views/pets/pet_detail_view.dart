@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../clinical_attention/presentation/widgets/pet_consultations_section.dart';
 import '../../../../clinical_exams/presentation/widgets/pet_clinical_exams_section.dart';
+import '../../../../medical_history/presentation/widgets/medical_history_section.dart';
 import '../../../../shared/domain/api_error.dart';
 import '../../../../shared/presentation/formatters.dart';
 import '../../../../shared/presentation/theme/app_colors.dart';
@@ -15,9 +16,11 @@ import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/status_chip.dart';
 import '../../../../subscriptions/presentation/subscription_error_messages.dart';
 import '../../../application/pets_store.dart';
+import '../../../application/profiles_store.dart';
 import '../../../domain/model/clinic.dart';
 import '../../../domain/model/pet.dart';
 import '../../../domain/model/pet_sex.dart';
+import '../../widgets/history_access_section.dart';
 import '../../widgets/pet_code_chip.dart';
 import '../../widgets/pet_photo.dart';
 
@@ -96,6 +99,7 @@ class _PetDetailViewState extends State<PetDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    final vetClinicId = widget.canEdit ? null : context.watch<ProfilesStore>().clinicId;
     return FutureBuilder<PetDetail>(
       future: _detail,
       builder: (context, snapshot) {
@@ -160,6 +164,23 @@ class _PetDetailViewState extends State<PetDetailView> {
                           _BiologicalRecord(pet: detail.pet),
                           const SizedBox(height: 24),
                           _Clinics(clinics: detail.clinics, isOwner: widget.canEdit),
+                          const SizedBox(height: 24),
+                          // Permisos de historial: el dueño los da; el vet ve si tiene uno.
+                          if (widget.canEdit && !detail.pet.isArchived && detail.clinics.isNotEmpty) ...[
+                            HistoryAccessSection.owner(petId: widget.petId, clinics: detail.clinics),
+                            const SizedBox(height: 24),
+                          ] else if (!widget.canEdit && vetClinicId != null) ...[
+                            HistoryAccessSection.veterinarian(petId: widget.petId, clinicId: vetClinicId),
+                            const SizedBox(height: 24),
+                          ],
+                          MedicalHistorySection(
+                            petId: widget.petId,
+                            onOpen: () => context.push(
+                              widget.canEdit
+                                  ? AppRoutes.petMedicalHistory(widget.petId)
+                                  : AppRoutes.patientMedicalHistory(widget.petId),
+                            ),
+                          ),
                           const SizedBox(height: 24),
                           PetConsultationsSection(
                             petId: widget.petId,
