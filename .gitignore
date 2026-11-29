@@ -58,3 +58,12 @@ linux/flutter/generated_plugins.cmake
 windows/flutter/generated_plugins.cmake
 linux/flutter/generated_plugin_registrant.cc
 windows/flutter/generated_plugin_registrant.cc
+
+# Firma de Android (nunca subir la clave)
+android/key.properties
+*.jks
+*.keystore
+
+# Firebase
+.firebase/
+firebase-debug.log
